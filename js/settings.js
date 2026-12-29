@@ -34,13 +34,18 @@ function getStoredProfile() {
     try {
         return JSON.parse(localStorage.getItem(profileKey)) || {};
     } catch {
-        localStorage.removeItem(profileKey);
         return {};
     }
 }
 
 function saveStoredProfile(profile) {
-    localStorage.setItem(profileKey, JSON.stringify(profile));
+    try {
+        localStorage.setItem(profileKey, JSON.stringify(profile));
+        return true;
+    } catch {
+        showToast("Could not save profile. Check browser storage.", "error");
+        return false;
+    }
 }
 
 function applyProfile(profile) {
@@ -79,7 +84,7 @@ document.getElementById("saveProfile")?.addEventListener("click", async () => {
         photoURL: avatar?.src || ""
     };
 
-    saveStoredProfile(profile);
+    if (!saveStoredProfile(profile)) return;
 
     try {
         if (auth.currentUser && auth.currentUser.displayName !== profile.name) {
@@ -100,7 +105,7 @@ document.querySelector(".change-avatar")?.addEventListener("click", () => {
         ...getStoredProfile(),
         photoURL
     };
-    saveStoredProfile(profile);
+    if (!saveStoredProfile(profile)) return;
     applyProfile(profile);
     showToast("Profile photo updated.");
 });
@@ -122,19 +127,25 @@ function loadNotifications() {
         const saved = JSON.parse(localStorage.getItem(notificationKey));
         if (!Array.isArray(saved)) return;
         notificationToggles.forEach((toggle, index) => {
-            toggle.checked = Boolean(saved[index]);
+            if (typeof saved[index] === "boolean") toggle.checked = saved[index];
         });
     } catch {
-        localStorage.removeItem(notificationKey);
+        // Keep the displayed defaults when preferences cannot be read.
     }
 }
 
 notificationToggles.forEach((toggle) => {
     toggle.addEventListener("change", () => {
-        localStorage.setItem(
-            notificationKey,
-            JSON.stringify(Array.from(notificationToggles, (item) => item.checked))
-        );
+        try {
+            localStorage.setItem(
+                notificationKey,
+                JSON.stringify(Array.from(notificationToggles, (item) => item.checked))
+            );
+        } catch {
+            toggle.checked = !toggle.checked;
+            showToast("Could not save notification preference.", "error");
+            return;
+        }
         showToast("Notification preference updated.");
     });
 });
