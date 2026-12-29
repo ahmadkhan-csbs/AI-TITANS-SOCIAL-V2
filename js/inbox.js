@@ -230,10 +230,14 @@ function appendOutgoingMessage(text) {
     autoScroll();
 }
 
-function appendIncomingReply(text) {
+function appendIncomingReply(text, conversation) {
     const reply = text || "Thanks for your message. Our team will get back to you shortly.";
+    const sentAt = getCurrentTime();
+    const name = getConversationName(conversation);
+    conversationMessages[name] = [...(conversationMessages[name] || []), ["incoming", reply, sentAt]];
+    if (activeConversation !== conversation) return;
     chatMessages?.querySelector(".typing-indicator")?.remove();
-    chatMessages?.appendChild(createMessageElement("incoming", reply, getCurrentTime(), getConversationAvatar(activeConversation)));
+    chatMessages?.appendChild(createMessageElement("incoming", reply, sentAt, getConversationAvatar(conversation)));
     addTypingIndicator(activeConversation);
     autoScroll();
 }
@@ -242,11 +246,12 @@ function sendMessage() {
     const text = messageInput?.value.trim();
     if (!text) return;
 
+    const conversation = activeConversation;
     appendOutgoingMessage(text);
     messageInput.value = "";
 
     setTimeout(() => {
-        appendIncomingReply("Thanks for the update. This looks useful for the AI TITANS SOCIAL workflow.");
+        appendIncomingReply("Thanks for the update. This looks useful for the AI TITANS SOCIAL workflow.", conversation);
     }, 900);
 }
 
