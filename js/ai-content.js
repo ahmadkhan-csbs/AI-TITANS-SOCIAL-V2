@@ -156,16 +156,21 @@ saveBtn.addEventListener("click", () => {
         return;
     }
 
-    localStorage.setItem(draftKey, JSON.stringify({
-        platform: platform.value,
-        topic: topic.value,
-        tone: tone.value,
-        length: length.value,
-        emoji: emoji.checked,
-        hashtags: hashtags.checked,
-        content: output.value,
-        savedAt: new Date().toISOString()
-    }));
+    try {
+        localStorage.setItem(draftKey, JSON.stringify({
+            platform: platform.value,
+            topic: topic.value,
+            tone: tone.value,
+            length: length.value,
+            emoji: emoji.checked,
+            hashtags: hashtags.checked,
+            content: output.value,
+            savedAt: new Date().toISOString()
+        }));
+    } catch {
+        alert("Draft not saved. Check browser storage or download your post instead.");
+        return;
+    }
 
     saveBtn.textContent = "Saved!";
     setTimeout(() => {
@@ -174,11 +179,9 @@ saveBtn.addEventListener("click", () => {
 });
 
 function loadDraft() {
-    const storedDraft = localStorage.getItem(draftKey);
-
-    if (!storedDraft) return;
-
     try {
+        const storedDraft = localStorage.getItem(draftKey);
+        if (!storedDraft) return;
         const draft = JSON.parse(storedDraft);
         platform.value = draft.platform || platform.value;
         topic.value = draft.topic || "";
@@ -189,7 +192,7 @@ function loadDraft() {
         output.value = draft.content || "";
     } catch (error) {
         console.error("Draft could not be loaded:", error);
-        localStorage.removeItem(draftKey);
+        // Keep the existing draft intact if storage is unavailable.
     }
 }
 
