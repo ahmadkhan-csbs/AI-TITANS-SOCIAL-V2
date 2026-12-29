@@ -78,7 +78,8 @@ generateBtn.addEventListener("click", async () => {
 
     generateBtn.disabled = true;
     generateBtn.textContent = "Generating...";
-    output.value = "";
+    const original = output.value;
+    const fallback = buildFallbackPost(topicValue);
 
     const prompt = `Generate a ${length.value.toLowerCase()}, ${tone.value.toLowerCase()} social media post.
 
@@ -98,16 +99,17 @@ Include hashtags: ${hashtags.checked ? "Yes" : "No"}`;
 
         const data = await response.json();
 
+        if (output.value !== original) return;
         if (!response.ok) {
             console.warn("AI service returned an error:", data.error || data);
-            output.value = buildFallbackPost(topicValue);
+            output.value = fallback;
             return;
         }
 
-        output.value = data.result || "No content was generated. Please try again.";
+        output.value = typeof data.result === "string" && data.result.trim() ? data.result : fallback;
     } catch (error) {
         console.error("Content generation failed:", error);
-        output.value = buildFallbackPost(topicValue);
+        if (output.value === original) output.value = fallback;
     } finally {
         generateBtn.disabled = false;
         generateBtn.textContent = "Generate Content";
