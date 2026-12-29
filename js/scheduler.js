@@ -14,14 +14,23 @@ const logoutBtn = document.getElementById("logoutBtn");
 
 function getPosts() {
     try {
-        return JSON.parse(localStorage.getItem(storageKey)) || [];
+        const posts = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+        return Array.isArray(posts) && posts.every(post =>
+            post && typeof post.id === "string" && typeof post.scheduledAt === "string"
+        ) ? posts : null;
     } catch {
-        return [];
+        return null;
     }
 }
 
 function savePosts(posts) {
-    localStorage.setItem(storageKey, JSON.stringify(posts));
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(posts));
+        return true;
+    } catch {
+        alert("Schedule not saved. Check browser storage and retry.");
+        return false;
+    }
 }
 
 function formatDate(dateTime) {
@@ -32,7 +41,13 @@ function formatDate(dateTime) {
 }
 
 function renderPosts() {
-    const posts = getPosts()
+    const saved = getPosts();
+    if (!saved) {
+        postCount.textContent = "Cannot read this browser’s schedule. Check storage and reload.";
+        emptyState.classList.add("hidden");
+        return;
+    }
+    const posts = saved
         .filter((post) => new Date(post.scheduledAt).getTime() > Date.now())
         .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
     scheduledList.innerHTML = "";
@@ -62,7 +77,9 @@ function renderPosts() {
         deleteButton.type = "button";
         deleteButton.innerHTML = '<i class="fa-regular fa-trash-can"></i> Remove';
         deleteButton.addEventListener("click", () => {
-            savePosts(getPosts().filter((item) => item.id !== post.id));
+            const saved = getPosts();
+            if (!saved) return alert("Could not read the schedule. No posts were removed.");
+            if (!savePosts(saved.filter((item) => item.id !== post.id))) return;
             renderPosts();
         });
 
@@ -88,6 +105,7 @@ form.addEventListener("submit", (event) => {
     }
 
     const posts = getPosts();
+    if (!posts) return alert("Cannot read the current schedule. Your changes were not saved.");
     posts.push({
         id: crypto.randomUUID(),
         platform: platform.value,
@@ -95,7 +113,7 @@ form.addEventListener("submit", (event) => {
         scheduledAt: scheduledAt.toISOString()
     });
 
-    savePosts(posts);
+    if (!savePosts(posts)) return;
     form.reset();
     setDefaultDateTime();
     renderPosts();
