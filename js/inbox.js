@@ -255,14 +255,24 @@ function sendMessage() {
     }, 900);
 }
 
+const emojiNames = {
+    smileys: ["grin happy", "smile happy", "laugh tears", "rolling laugh", "sweat smile", "blush smile", "heart eyes love", "love hearts", "kiss", "cool sunglasses", "nerd glasses", "angel halo", "wink tongue", "star eyes", "party celebrate"],
+    hearts: ["red heart love", "blue heart", "green heart", "yellow heart", "orange heart", "purple heart", "black heart", "white heart", "brown heart", "sparkling heart", "two hearts", "beating heart"],
+    gestures: ["thumbs up like", "thumbs down", "clap applause", "hands celebrate", "pray thanks", "strong muscle", "ok hand", "peace victory", "fingers crossed luck", "love you", "fist bump", "handshake"],
+    tech: ["rocket launch", "laptop computer", "desktop computer", "phone mobile", "lightning bolt", "robot ai", "brain", "globe internet", "satellite", "keyboard", "mouse"]
+};
+
 function renderEmojis() {
     if (!emojiGrid) return;
 
-    const keyword = emojiSearch?.value.trim() || "";
+    const keyword = emojiSearch?.value.trim().toLowerCase() || "";
     emojiGrid.innerHTML = "";
 
-    emojiData[currentCategory]
-        .filter((emoji) => !keyword || emoji.includes(keyword))
+    const choices = keyword
+        ? Object.entries(emojiData).flatMap(([category, emojis]) =>
+            emojis.filter((emoji, i) => emoji.includes(keyword) || emojiNames[category][i].includes(keyword)))
+        : emojiData[currentCategory];
+    choices
         .forEach((emoji) => {
             const item = document.createElement("button");
             item.type = "button";
