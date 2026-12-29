@@ -24,41 +24,13 @@ window.addEventListener("scroll", () => {
 
 
 // ===============================
-// Fade-in Animation on Scroll
-// ===============================
-
-const cards = document.querySelectorAll(".card");
-
-const observer = new IntersectionObserver((entries) => {
-
-    entries.forEach(entry => {
-
-        if (entry.isIntersecting) {
-
-            entry.target.classList.add("show");
-
-        }
-
-    });
-
-}, {
-    threshold: 0.2
-});
-
-cards.forEach(card => observer.observe(card));
-
-
-
-
-
-// ===============================
 // Hero Text Typing Effect
 // ===============================
 
 
 const heroTitle = document.querySelector(".hero h2");
 
-if(heroTitle){
+if (heroTitle && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
 
     const text = "Create Once.\nPublish Everywhere.";
     let index = 0;
