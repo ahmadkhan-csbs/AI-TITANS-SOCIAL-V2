@@ -109,7 +109,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
 
 <div class="left">
 
-<label>Platform</label>
+<label for="platform">Platform</label>
 
 <select id="platform">
 
@@ -125,14 +125,14 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
 
 </select>
 
-<label>Topic</label>
+<label for="topic">Topic</label>
 
 <input
 type="text"
 id="topic"
 placeholder="Enter Topic">
 
-<label>Tone</label>
+<label for="tone">Tone</label>
 
 <select id="tone">
 
@@ -148,7 +148,7 @@ placeholder="Enter Topic">
 
 </select>
 
-<label>Length</label>
+<label for="length">Length</label>
 
 <select id="length">
 
@@ -195,7 +195,7 @@ Generate Content
 <h2>Generated Content</h2>
 
 <textarea
-id="output"
+id="output" aria-label="Post editor"
 placeholder="Your AI generated post will appear here..."
 ></textarea>
 
