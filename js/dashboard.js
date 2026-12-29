@@ -42,8 +42,28 @@ if (bell) {
 const mail = document.querySelector(".fa-envelope");
 
 if (mail) {
-  mail.onclick = () => alert("📧 Inbox is empty");
+  mail.onclick = () => { window.location.href = "inbox.html"; };
 }
+
+function enableAction(element, label, role = "button") {
+  if (!element) return;
+  element.tabIndex = 0;
+  element.setAttribute("role", role);
+  if (label) element.setAttribute("aria-label", label);
+  element.addEventListener("keydown", event => {
+    if (event.key === "Enter" || (role === "button" && event.key === " ")) {
+      event.preventDefault();
+      if (!event.repeat) element.click();
+    }
+  });
+}
+
+menuItems.forEach(item => {
+  if (item.hasAttribute("onclick")) enableAction(item, null, "link");
+});
+enableAction(document.getElementById("logoutBtn"), "Log out");
+enableAction(bell, "Notifications");
+enableAction(mail, "Open inbox", "link");
 
 // ================= Counter Animation =================
 
