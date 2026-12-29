@@ -58,7 +58,7 @@
 
                     <input
                         type="email"
-                        id="email"
+                        id="email" aria-label="Email address" autocomplete="username"
                         placeholder="Email Address"
                         required>
 
@@ -72,21 +72,20 @@
 
     <input
         type="password"
-        id="password"
+        id="password" aria-label="Password" autocomplete="current-password"
         placeholder="Password"
         required
     >
 
-    <i
-        class="fa-solid fa-eye"
-        id="togglePassword"
-    ></i>
+    <button type="button" id="togglePassword" class="fa-solid fa-eye"
+        aria-label="Toggle password visibility" aria-controls="password"
+        style="background: transparent; border: 0; padding: 4px; width: auto; margin: 0"></button>
 
 </div>
 
                 <!-- Error Message -->
 
-                <p id="errorMessage"></p>
+                <p id="errorMessage" role="alert"></p>
 
                 <a href="#" class="forgot" id="forgotPassword">
     Forgot Password?
