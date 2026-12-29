@@ -164,8 +164,8 @@ Version 2 me Video Demo add hoga.`
 
 }
 
-
-
-
-
-
+document.querySelectorAll(".pricing .price-card:not(:last-child) button").forEach((button) => {
+    button.addEventListener("click", () => {
+        window.location.href = "signup.html";
+    });
+});
