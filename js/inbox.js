@@ -192,6 +192,7 @@ function selectConversation(conversation) {
     activeConversation = conversation;
     updateChatHeader(conversation);
     renderConversationMessages(conversation);
+    if (activeFilter === "unread") applyConversationFilters();
 }
 
 function conversationMatchesSearch(conversation, keyword) {
@@ -199,6 +200,7 @@ function conversationMatchesSearch(conversation, keyword) {
     const haystack = [
         conversation.querySelector("h4")?.textContent,
         conversation.querySelector("p")?.textContent,
+        ...(conversationMessages[getConversationName(conversation)] || []).map(([, text]) => text),
         platformLabels[getConversationPlatform(conversation)]
     ].join(" ").toLowerCase();
     return haystack.includes(keyword);
