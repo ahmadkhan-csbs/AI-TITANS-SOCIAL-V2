@@ -1,31 +1,29 @@
-# AI TITANS SOCIAL
+# AI Titans Social
 
-AI-powered social-media management dashboard with Firebase authentication, content generation, scheduling, and analytics.
+Draft social posts, plan a publishing schedule and explore sample analytics. The dashboard uses Firebase for authentication and a server-side endpoint for text generation.
 
-## Features
+[Open the demo](https://ai-titans-social-v2.vercel.app/)
 
-- Email/password and Google sign-in through Firebase Authentication
-- AI post generator backed by the Groq API
-- Browser-based content scheduling with validation and deletion
-- Analytics dashboard with follower-growth chart and CSV export
-- Responsive landing page and dashboard experience
+[![AI Titans Social V2 landing page with login and signup controls](docs/preview.jpg)](https://ai-titans-social-v2.vercel.app/)
+
+## Try the workflow
+
+1. Sign in with email or Google and open **AI Content**.
+2. Choose a platform, topic, tone and length. Edit the result and save a draft or download a text file.
+3. Open **Scheduler** and choose a future date and time.
+
+Drafts and schedules are stored in the browser and may be visible to others using the same browser profile. The scheduler does not publish to social networks. The inbox and analytics use demonstration data.
 
 ## Local development
 
-Serve the project from its root with a local web server. Firebase modules do not work when pages are opened directly with `file://`.
+Use Node.js and the Vercel CLI. Configure your own Firebase project in [firebase/firebase.js](firebase/firebase.js), enable the sign-in providers and authorize your development domain. For Groq generation, set `GROQ_API_KEY` in an untracked `.env.local` file.
 
-The AI generator calls `/api/generate`, so use Vercel development for the complete flow:
-
-```bash
-vercel dev
+```sh
+npx vercel dev
 ```
 
-Create a local environment file with your key:
+Open the URL printed by the CLI. A static server can display the frontend, but it cannot run [the generation endpoint](api/generate.js). If generation fails, the editor uses a local template.
 
-```env
-GROQ_API_KEY=your_groq_api_key
-```
+## Before deployment
 
-## Before production
-
-The scheduler currently stores posts in the browser. Real publishing requires OAuth credentials and approved API access for each social platform. Protect `/api/generate` with Firebase Admin token verification before exposing it publicly.
+Verify Firebase ID tokens on the server, set usage limits and keep provider secrets out of client-side code. Real publishing requires platform OAuth and approved API access.
