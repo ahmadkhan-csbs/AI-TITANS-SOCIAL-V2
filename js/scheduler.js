@@ -112,6 +112,17 @@ form.addEventListener("submit", (event) => {
         return;
     }
 
+    // Date normalizes a nonexistent wall time during a spring-forward gap.
+    const [year, month, day] = dateInput.value.split("-").map(Number);
+    const [hour, minute] = timeInput.value.split(":").map(Number);
+    if (scheduledAt.getFullYear() !== year || scheduledAt.getMonth() + 1 !== month ||
+        scheduledAt.getDate() !== day || scheduledAt.getHours() !== hour ||
+        scheduledAt.getMinutes() !== minute) {
+        alert("This local time does not exist in your time zone. Choose another time.");
+        timeInput.focus();
+        return;
+    }
+
     const posts = getPosts();
     if (!posts) return alert("Cannot read the current schedule. Your changes were not saved.");
     posts.push({
