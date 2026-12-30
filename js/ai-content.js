@@ -67,6 +67,19 @@ onAuthStateChanged(auth, (user) => {
     }
 });
 
+let pendingGeneration;
+function cancelGeneration() {
+    if (!pendingGeneration) return;
+    pendingGeneration.abort();
+    pendingGeneration = null;
+    generateBtn.disabled = false;
+    generateBtn.textContent = "Generate Content";
+}
+
+for (const control of [topic, platform, tone, length, emoji, hashtags, output]) {
+    control.addEventListener("input", cancelGeneration);
+}
+
 generateBtn.addEventListener("click", async () => {
     const topicValue = topic.value.trim();
 
@@ -78,6 +91,9 @@ generateBtn.addEventListener("click", async () => {
 
     generateBtn.disabled = true;
     generateBtn.textContent = "Generating...";
+    const controller = new AbortController();
+    pendingGeneration = controller;
+    const timeout = setTimeout(() => controller.abort(), 30000);
     const original = output.value;
     const fallback = buildFallbackPost(topicValue);
 
@@ -91,6 +107,7 @@ Include hashtags: ${hashtags.checked ? "Yes" : "No"}`;
     try {
         const response = await fetch("/api/generate", {
             method: "POST",
+            signal: controller.signal,
             headers: {
                 "Content-Type": "application/json"
             },
@@ -99,7 +116,7 @@ Include hashtags: ${hashtags.checked ? "Yes" : "No"}`;
 
         const data = await response.json();
 
-        if (output.value !== original) return;
+        if (pendingGeneration !== controller || output.value !== original) return;
         if (!response.ok) {
             console.warn("AI service returned an error:", data.error || data);
             output.value = fallback;
@@ -108,11 +125,16 @@ Include hashtags: ${hashtags.checked ? "Yes" : "No"}`;
 
         output.value = typeof data.result === "string" && data.result.trim() ? data.result : fallback;
     } catch (error) {
+        if (pendingGeneration !== controller) return;
         console.error("Content generation failed:", error);
         if (output.value === original) output.value = fallback;
     } finally {
-        generateBtn.disabled = false;
-        generateBtn.textContent = "Generate Content";
+        clearTimeout(timeout);
+        if (pendingGeneration === controller) {
+            pendingGeneration = null;
+            generateBtn.disabled = false;
+            generateBtn.textContent = "Generate Content";
+        }
     }
 });
 
