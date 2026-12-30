@@ -185,13 +185,17 @@ function loadDraft() {
         const storedDraft = localStorage.getItem(draftKey);
         if (!storedDraft) return;
         const draft = JSON.parse(storedDraft);
-        platform.value = draft.platform || platform.value;
-        topic.value = draft.topic || "";
-        tone.value = draft.tone || tone.value;
-        length.value = draft.length || length.value;
-        emoji.checked = draft.emoji ?? emoji.checked;
-        hashtags.checked = draft.hashtags ?? hashtags.checked;
-        output.value = draft.content || "";
+        if (!draft || typeof draft !== "object" || Array.isArray(draft)) return;
+        for (const select of [platform, tone, length]) {
+            const value = draft[select.id];
+            if (Array.from(select.options).some(option => option.value === value)) {
+                select.value = value;
+            }
+        }
+        if (typeof draft.topic === "string") topic.value = draft.topic;
+        if (typeof draft.content === "string") output.value = draft.content;
+        if (typeof draft.emoji === "boolean") emoji.checked = draft.emoji;
+        if (typeof draft.hashtags === "boolean") hashtags.checked = draft.hashtags;
     } catch (error) {
         console.error("Draft could not be loaded:", error);
         // Keep the existing draft intact if storage is unavailable.
