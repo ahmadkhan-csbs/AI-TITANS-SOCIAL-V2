@@ -185,7 +185,22 @@ function updateChatHeader(conversation) {
     }
 }
 
+const drafts = new WeakMap();
+
 function selectConversation(conversation) {
+    if (conversation !== activeConversation && messageInput) {
+        const previews = document.getElementById("filePreviewContainer");
+        if (activeConversation) {
+            drafts.set(activeConversation, {
+                text: messageInput.value,
+                files: previews ? Array.from(previews.children) : []
+            });
+        }
+        const draft = drafts.get(conversation);
+        messageInput.value = draft?.text ?? "";
+        previews?.replaceChildren(...(draft?.files ?? []));
+        drafts.delete(conversation);
+    }
     conversations.forEach((item) => item.classList.remove("active"));
     conversation.classList.add("active");
     conversation.querySelector(".badge.unread")?.remove();
@@ -344,6 +359,7 @@ function handleFiles(files) {
         `;
 
         preview.querySelector(".file-name").textContent = file.name;
+        preview.querySelector(".remove-file").setAttribute("aria-label", "Remove " + file.name);
         preview.querySelector(".remove-file").addEventListener("click", () => preview.remove());
         container.appendChild(preview);
 
@@ -375,7 +391,7 @@ filterButtons.forEach((button) => {
 sendBtn?.addEventListener("click", sendMessage);
 
 messageInput?.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.isComposing) {
         event.preventDefault();
         sendMessage();
     }
