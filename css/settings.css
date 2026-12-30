@@ -96,6 +96,6 @@ body { background: #0F172A; color: #fff; overflow-x: hidden; }
 @keyframes toastIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
 
-@media(max-width: 992px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; padding: 80px 20px 20px; } .mobile-header { display: flex; } .settings-grid { grid-template-columns: 1fr; } .settings-nav { flex-direction: row; overflow-x: auto; padding-bottom: 10px; } }
+@media(max-width: 992px) { .sidebar { overflow-y: auto; transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; padding: 80px 20px 20px; } .mobile-header { display: flex; } .settings-grid { grid-template-columns: 1fr; } .settings-nav { flex-direction: row; overflow-x: auto; padding-bottom: 10px; } }
 @media(max-width: 768px) { .account-item { flex-direction: column; align-items: flex-start; gap: 12px; } }
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-track { background: #0F172A; } ::-webkit-scrollbar-thumb { background: #2563EB; border-radius: 10px; }
