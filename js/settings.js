@@ -49,9 +49,9 @@ function saveStoredProfile(profile) {
 }
 
 function applyProfile(profile) {
-    if (profile.name && nameInput) nameInput.value = profile.name;
-    if (profile.email && emailInput) emailInput.value = profile.email;
-    if (profile.bio && bioInput) bioInput.value = profile.bio;
+    if (typeof profile.name === "string" && nameInput) nameInput.value = profile.name;
+    if (typeof profile.email === "string" && emailInput) emailInput.value = profile.email;
+    if (typeof profile.bio === "string" && bioInput) bioInput.value = profile.bio;
     if (profile.photoURL && avatar) avatar.src = profile.photoURL;
     if (profile.photoURL && mobileAvatar) mobileAvatar.src = profile.photoURL;
 }
@@ -106,7 +106,7 @@ document.querySelector(".change-avatar")?.addEventListener("click", () => {
         photoURL
     };
     if (!saveStoredProfile(profile)) return;
-    applyProfile(profile);
+    applyProfile({ photoURL });
     showToast("Profile photo updated.");
 });
 
@@ -180,7 +180,7 @@ onAuthStateChanged(auth, (user) => {
     applyProfile({
         name: user.displayName || storedProfile.name || "Ahmad Khan",
         email: user.email || storedProfile.email || "",
-        bio: storedProfile.bio || "AI enthusiast & Social Media Strategist",
+        bio: storedProfile.bio ?? "AI enthusiast & Social Media Strategist",
         photoURL: user.photoURL || storedProfile.photoURL || avatar?.src || ""
     });
 });
