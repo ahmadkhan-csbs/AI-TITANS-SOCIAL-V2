@@ -40,7 +40,11 @@ function formatDate(dateTime) {
     }).format(new Date(dateTime));
 }
 
+let refreshTimer;
+
 function renderPosts() {
+    clearTimeout(refreshTimer);
+    scheduledList.replaceChildren();
     const saved = getPosts();
     if (!saved) {
         postCount.textContent = "Cannot read this browser’s schedule. Check storage and reload.";
@@ -50,7 +54,11 @@ function renderPosts() {
     const posts = saved
         .filter((post) => new Date(post.scheduledAt).getTime() > Date.now())
         .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
-    scheduledList.innerHTML = "";
+    if (posts.length) {
+        // Long deadlines exceed the signed 32-bit timeout limit.
+        const delay = new Date(posts[0].scheduledAt).getTime() - Date.now();
+        refreshTimer = setTimeout(renderPosts, Math.min(delay, 2147483647));
+    }
     postCount.textContent = `${posts.length} post${posts.length === 1 ? "" : "s"} scheduled`;
     emptyState.classList.toggle("hidden", posts.length > 0);
 
@@ -139,6 +147,13 @@ logoutBtn.addEventListener("click", async () => {
     if (!window.confirm("Do you want to log out?")) return;
     await signOut(auth);
     window.location.href = "login.html";
+});
+
+window.addEventListener("storage", event => {
+    if (event.key === storageKey || event.key === null) renderPosts();
+});
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) renderPosts();
 });
 
 setDefaultDateTime();
