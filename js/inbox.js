@@ -65,6 +65,7 @@ const emojiData = {
 
 let activeFilter = "all";
 let currentCategory = "smileys";
+const pendingReplies = new WeakMap();
 let activeConversation = conversations.find((item) => item.classList.contains("active")) || conversations[0];
 
 function showToast(message) {
@@ -158,6 +159,7 @@ function renderConversationMessages(conversation) {
 }
 
 function addTypingIndicator(conversation) {
+    if (!pendingReplies.get(conversation)) return;
     const indicator = document.createElement("div");
     indicator.className = "typing-indicator";
     indicator.innerHTML = `
@@ -252,7 +254,20 @@ function appendIncomingReply(text, conversation) {
     const sentAt = getCurrentTime();
     const name = getConversationName(conversation);
     conversationMessages[name] = [...(conversationMessages[name] || []), ["incoming", reply, sentAt]];
-    if (activeConversation !== conversation) return;
+    if (activeConversation !== conversation) {
+        const bottom = conversation.querySelector(".conversation-bottom");
+        if (bottom) {
+            let badge = bottom.querySelector(".badge.unread");
+            if (!badge) {
+                badge = document.createElement("span");
+                badge.className = "badge unread";
+                bottom.append(badge);
+            }
+            badge.textContent = String((Number(badge.textContent) || 0) + 1);
+        }
+        applyConversationFilters();
+        return;
+    }
     chatMessages?.querySelector(".typing-indicator")?.remove();
     chatMessages?.appendChild(createMessageElement("incoming", reply, sentAt, getConversationAvatar(conversation)));
     addTypingIndicator(activeConversation);
@@ -264,10 +279,15 @@ function sendMessage() {
     if (!text) return;
 
     const conversation = activeConversation;
+    if (!conversation) return;
+    pendingReplies.set(conversation, (pendingReplies.get(conversation) || 0) + 1);
     appendOutgoingMessage(text);
+    addTypingIndicator(conversation);
+    autoScroll();
     messageInput.value = "";
 
     setTimeout(() => {
+        pendingReplies.set(conversation, pendingReplies.get(conversation) - 1);
         appendIncomingReply("Thanks for the update. This looks useful for the AI TITANS SOCIAL workflow.", conversation);
     }, 900);
 }
@@ -462,6 +482,7 @@ onAuthStateChanged(auth, (user) => {
 });
 
 if (activeConversation) {
+    activeConversation.querySelector(".badge.unread")?.remove();
     updateChatHeader(activeConversation);
     renderConversationMessages(activeConversation);
 }
