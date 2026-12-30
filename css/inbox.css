@@ -1402,16 +1402,46 @@ img{
 
 @media(max-width:768px){
 
+    .search-box, .search-box input, .chat-input-area input,
+    .chat-window, .chat-sidebar, .message-content{
+        min-width:0;
+    }
+
     .inbox-wrapper{
-
-        grid-template-columns:1fr;
-
+        grid-template-columns:minmax(0, 1fr);
+        height:auto;
     }
 
     .chat-sidebar{
+        display:flex;
+        flex-direction:column;
+        max-height:18rem;
+    }
 
-        display:none;
+    .conversation-list{
+        overflow-y:auto;
+    }
 
+    .chat-window{
+        height:max(36rem, 80vh);
+    }
+
+    .chat-header, .chat-actions{
+        flex-wrap:wrap;
+        gap:8px;
+    }
+
+    .chat-messages, .chat-input-area, .chat-sidebar-header, .conversation{
+        padding:12px;
+    }
+
+    .chat-input-area input{
+        flex-basis:100%;
+    }
+
+    .message{
+        max-width:100%;
+        overflow-wrap:anywhere;
     }
 
     .main-content{

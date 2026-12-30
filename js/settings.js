@@ -66,14 +66,37 @@ document.querySelectorAll(".set-tab").forEach((tab) => {
     });
 });
 
-menuToggle?.addEventListener("click", () => {
-    sidebar?.classList.toggle("open");
+const narrowScreen = window.matchMedia("(max-width: 992px)");
+
+function setNavigation(open) {
+    const expanded = narrowScreen.matches && open;
+    sidebar.classList.toggle("open", expanded);
+    sidebar.inert = narrowScreen.matches && !expanded;
+    menuToggle.setAttribute("aria-expanded", String(expanded));
+}
+
+setNavigation(false);
+narrowScreen.addEventListener("change", () => setNavigation(false));
+menuToggle.addEventListener("click", () => {
+    setNavigation(!sidebar.classList.contains("open"));
+    if (sidebar.classList.contains("open")) sidebar.querySelector("a")?.focus();
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar.classList.contains("open")) {
+        setNavigation(false);
+        menuToggle.focus();
+    }
+});
+
+document.addEventListener("focusin", (event) => {
+    if (!sidebar.contains(event.target) && event.target !== menuToggle) setNavigation(false);
 });
 
 document.addEventListener("click", (event) => {
     if (!sidebar?.classList.contains("open")) return;
     if (sidebar.contains(event.target) || menuToggle?.contains(event.target)) return;
-    sidebar.classList.remove("open");
+    setNavigation(false);
 });
 
 document.getElementById("saveProfile")?.addEventListener("click", async () => {
