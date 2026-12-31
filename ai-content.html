@@ -35,7 +35,13 @@
                 </form>
                 <section class="panel stack">
                     <div class="line"><h2>Post editor</h2><small id="editState"></small></div>
+                    <div class="line">
+                        <button id="newDraft">+ New draft</button>
+                        <button id="duplicate">Save as copy</button>
+                    </div>
+                    <label>Draft name<input id="draftName" placeholder="e.g. Launch week" maxlength="80"></label>
                     <div id="history" hidden>
+                        <label>My drafts<select id="library"></select></label>
                         <label>Saved versions<select id="versions"></select></label>
                         <button type="button" id="loadVersion">Open version</button>
                     </div>
@@ -47,10 +53,16 @@
                     </div>
                     <div id="status" role="status"></div>
                     <small>Saving a changed caption keeps earlier versions in this browser.</small>
-                    <details>
+                    <details open>
                         <summary>Preview for <span id="previewPlatform"></span></summary>
-                        <p id="previewText"></p>
-                        <small>Plain text preview. Character counts are estimates. Check links and emoji on the platform before posting.</small>
+                        <article id="postPreview">
+                            <div class="actions"><span id="previewMark" aria-hidden="true"></span><strong id="author"></strong></div>
+                            <div id="mediaSlot" hidden>Photo or video required</div>
+                            <p id="previewText"></p>
+                            <button class="link" id="expandText" hidden>Show more</button>
+                            <small id="networkActions"></small>
+                        </article>
+                        <small>Illustrative layout. Check truncation, links and emoji on the platform before publishing.</small>
                     </details>
                 </section>
             </div>

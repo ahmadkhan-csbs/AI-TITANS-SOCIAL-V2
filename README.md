@@ -13,11 +13,11 @@ Write a caption, choose a platform and plan a time to post. See the next seven d
 3. Pick a future date and time in your device’s time zone. Add the plan and check **Dashboard**.
 4. Use **Scheduler** to find, edit, remove or reschedule posts. **Download visible plans** exports the filtered results as private 15-minute calendar events. The file contains your captions. Import it into a trusted calendar and configure reminders there.
 
-You publish posts manually. The inbox is a practice area with scripted replies and local file-name previews. Reloading resets the conversation. Analytics uses sample data and supports filtered CSV and print/PDF reports. There is no billing or social network connection.
+You publish posts manually. The inbox is a practice area with scripted replies and local file-name previews. Reloading resets the conversation. Analytics updates the draft count, upcoming platform mix and past plan totals as local records change. A separate demo report uses sample data and supports filtered CSV and print/PDF reports. There is no billing or social network connection.
 
 ## Storage and privacy
 
-The guest workspace is shared by people using the same browser profile. Signed-in data uses a separate namespace for each Firebase user ID. The editor keeps a local version each time you save a changed caption or its settings. Select a saved version and choose **Open version** to recover it. Older single drafts remain readable. Character limits are estimates, especially for links and emoji.
+The guest workspace is shared by people using the same browser profile. Signed-in data uses a separate namespace for each Firebase user ID. Start a named draft with **New draft** or branch from a saved version with **Save as copy**. Each draft has its own history. Preview layout and truncation hints adjust to the selected network. The editor keeps a local version each time you save a changed caption or its settings. Select a saved version and choose **Open version** to recover it. Older single drafts remain readable. Character limits are estimates, especially for links and emoji.
 
 Unfinished plans are recovered in the same tab until submitted or discarded. **Later today** and the seven day links show upcoming posts for the selected local day. Calendar export respects these filters.
 

@@ -1,5 +1,5 @@
-import { download } from "./session.js";
-import { element } from "./planner.js";
+import { demo, download } from "./session.js";
+import { element, watchSchedule, drafts, platforms } from "./planner.js";
 
 // All summaries, chart points and exports come from the same illustrative rows.
 const sample = [
@@ -10,6 +10,32 @@ const sample = [
     ["Threads", 950, 6200, 16, "7.9%", [450,525,550,700,750,790,870,950]]
 ];
 const $ = id => document.getElementById(id);
+$("sampleReport").open = demo;
+watchSchedule((posts, now) => {
+    try {
+        $("draftTotal").textContent = new Set(drafts().map(item => item.draftId || "original")).size;
+    } catch { $("draftTotal").textContent = "—"; }
+    $("mix").replaceChildren();
+    if (!posts) {
+        $("planTotal").textContent = $("elapsedTotal").textContent = "—";
+        $("mix").textContent = "Could not read the local schedule.";
+        return;
+    }
+    const next = posts.filter(post => Date.parse(post.scheduledAt) > now.getTime());
+    $("planTotal").textContent = next.length;
+    $("elapsedTotal").textContent = posts.length - next.length;
+    for (const name of platforms) {
+        const count = next.filter(post => post.platform === name).length;
+        const line = element("div", "", "mixLine");
+        const meter = element("progress", "");
+        meter.max = Math.max(next.length, 1);
+        meter.value = count;
+        meter.setAttribute("aria-label", name + " share of upcoming plans");
+        line.append(element("span", name), meter, element("strong", count));
+        $("mix").append(line);
+    }
+});
+
 const filtered = () => sample.filter(row => !$("filter").value || row[0] === $("filter").value);
 function render() {
     const rows = filtered();
