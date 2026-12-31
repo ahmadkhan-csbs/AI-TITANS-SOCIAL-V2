@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Services · AI Titans Social</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/studio.css">
+</head>
+<body data-page="services">
+    <p id="loading" role="status">Opening workspace… <a href="index.html">Home</a></p>
+    <div id="workspace" hidden>
+        <a href="#main" class="skip">Skip to content</a>
+        <aside id="sidebar"></aside>
+        <main id="main">
+            <header class="line top"><span id="mode"></span></header>
+            <h1>Connected services</h1>
+            <p class="sub">Optional tools for your account. <a href="workspace-guide.html#privacy">How your data is used →</a></p>
+            <div id="status" role="status"></div>
+            <div id="servicesResult" role="status">Checking availability…</div>
+            <section class="panel stack" id="billing" hidden>
+                <h2>Publishing subscription</h2>
+                <p id="membership">Checking subscription…</p>
+                <small>Recurring subscription for automatic publishing. Review the price, interval and currency on Stripe before paying. Cancel through Manage billing.</small>
+                <div class="actions"><button id="checkout" hidden>Review subscription on Stripe →</button>
+                <button id="portal" hidden>Manage billing →</button></div>
+            </section>
+            <section id="social" class="panel stack" hidden>
+                <h2>Social accounts</h2>
+                <p>Connect through Zernio. Review permissions before granting access.</p>
+                <div class="actions">
+                    <button data-network="instagram">Connect Instagram</button>
+                    <button data-network="facebook">Connect Facebook</button>
+                    <button data-network="linkedin">Connect LinkedIn</button>
+                </div>
+                <label>Destination<select id="account"></select></label>
+            </section>
+            <div id="networkTools" class="stack" hidden>
+                <section class="panel stack">
+                    <h2>Automatic publishing</h2>
+                    <p>Queue a separate copy of a local plan. Later changes to the local plan will not affect this queue. Manage or cancel queued posts through your Zernio administrator.</p>
+                    <label>Upcoming plan for this platform<select id="planChoice"></select></label>
+                    <p id="caption"></p>
+                    <label>Public image URL (required on Instagram)<input id="image" type="url" placeholder="https://" maxlength="2048"></label>
+                    <div class="actions"><button class="primary" id="schedule">Review automatic post</button>
+                    <button id="queue">Check recent posts</button></div>
+                    <div id="remoteQueue"></div>
+                </section>
+                <section class="panel stack">
+                    <h2>Post performance</h2>
+                    <p>Latest 20 results from the provider. Network reporting can lag. A dash means the metric is unavailable.</p>
+                    <div class="actions"><button id="metrics">Refresh metrics</button><label><input id="watch" type="checkbox"> Refresh every minute</label></div>
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="Network metrics">
+                        <table><thead><tr><th>Published</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Last synced</th></tr></thead>
+                        <tbody id="remoteMetrics"></tbody></table>
+                    </div>
+                </section>
+                <section id="inbox" class="panel stack" hidden>
+                    <h2>Connected inbox</h2>
+                    <button id="threads">Refresh conversations</button>
+                    <label>Recipient<select id="recipient"></select></label>
+                    <div id="remoteMessages" role="log" tabindex="0"></div>
+                    <label>Message<textarea id="text" rows="3" maxlength="1000" disabled></textarea></label>
+                    <button id="reply" disabled>Review reply</button>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script type="module" src="js/workspace.js"></script>
+</body>
+</html>

@@ -248,3 +248,12 @@ summary { cursor: pointer; color: var(--mint); }
 .mixLine progress { width: 100%; accent-color: var(--mint); }
 #sampleReport { margin-top: 28px; }
 #sampleReport summary { font-size: 1.15rem; font-weight: 600; }
+
+@media (min-width:831px) and (max-width:1050px) {
+    #sidebar nav:has(a:nth-child(7)) { grid-template-columns: repeat(7,minmax(0,1fr)); }
+}
+#servicesResult { position: sticky; top: 8px; z-index: 1; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 12px; }
+#servicesResult:empty { display: none; }
+#remoteMessages { max-height: 22rem; overflow: auto; white-space: pre-wrap; }
+#remoteMessages p { padding-block: 8px; }
+#remoteQueue { white-space: pre-wrap; }
