@@ -23,7 +23,7 @@ Deploy with a private Vercel Blob store connected to the project. The server use
 
 ## Storage and privacy
 
-Cloud copies are optional for provisioned members. Uploading or restoring replaces the destination copy. The guest workspace is shared by people using the same browser profile. Signed-in data uses a separate namespace for each Firebase user ID. Start a named draft with **New draft** or branch from a saved version with **Save as copy**. Each draft has its own history. Preview layout and truncation hints adjust to the selected network. The editor keeps a local version each time you save a changed caption or its settings. Select a saved version and choose **Open version** to recover it. Older single drafts remain readable. Character limits are estimates, especially for links and emoji.
+Cloud copies are optional for verified users. Uploading or restoring replaces the destination copy. The guest workspace is shared by people using the same browser profile. Signed-in data uses a separate namespace for each Firebase user ID. Start a named draft with **New draft** or branch from a saved version with **Save as copy**. Each draft has its own history. Preview layout and truncation hints adjust to the selected network. The editor keeps a local version each time you save a changed caption or its settings. Select a saved version and choose **Open version** to recover it. Older single drafts remain readable. Character limits are estimates, especially for links and emoji.
 
 Unfinished plans are recovered in the same tab until submitted or discarded. **Later today** and the seven day links show upcoming posts for the selected local day. Calendar export respects these filters.
 

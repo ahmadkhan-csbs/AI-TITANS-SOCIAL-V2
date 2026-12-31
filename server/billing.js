@@ -1,11 +1,11 @@
 import { request, redirect, origin, requireValue } from "./core.js";
 
 // Stripe is the source of truth. Never grant access from the Checkout redirect.
-export async function billing(env, redis, uid, action) {
+export async function billing(env, records, uid, action) {
     const token = env.STUDIO_STRIPE_KEY;
     const price = env.STUDIO_STRIPE_PRICE;
     const live = token?.startsWith("sk_live_");
-    requireValue((token?.startsWith("sk_test_") || (live && env.STUDIO_LIVE_BILLING === "enabled")) &&
+    requireValue((token?.startsWith("sk_test_") || (live && env.VERCEL_ENV === "production" && env.STUDIO_LIVE_BILLING === "enabled")) &&
         /^price_[a-zA-Z0-9]+$/.test(price), 503, "Billing is unavailable.");
     const back = origin(env) + "/services.html";
     const key = "studio:customer:" + (live ? "live:" : "test:") + uid;
@@ -17,12 +17,12 @@ export async function billing(env, redis, uid, action) {
             body:params ? new URLSearchParams(params) : undefined
         });
     };
-    let customer = await redis("GET", key);
+    let customer = await records.find(key);
     if (!customer && action === "checkout") {
         const created = await stripe("customers", {"metadata[firebase_uid]":uid}, "customer-" + encodeURIComponent(uid));
         requireValue(/^cus_[a-zA-Z0-9]+$/.test(created.id), 502);
-        await redis("SET", key, created.id, "NX");
-        customer = await redis("GET", key);
+        await records.claim(key, created.id);
+        customer = await records.find(key);
     }
     if (!customer) {
         requireValue(action === "membership", 409, "Start checkout first.");

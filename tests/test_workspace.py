@@ -393,20 +393,16 @@ class Workspace(unittest.TestCase):
 
     def test_connected_services(self):
         log = []
-        store = {"revision": 0, "record": None}
         def api(route):
             data = route.request.post_data_json
             log.append(data)
             action = data["action"]
-            if action == "push":
-                store.update(revision=1, record=data["record"])
             replies = {
-                "features": {"social": True, "paid": True, "cloud": True},
+                "features": {"social": True, "paid": True},
                 "membership": {"active": True, "portal": True, "existing": True},
                 "accounts": {"accounts": [
                     {"id":"ig1", "platform":"instagram", "name":"Studio"},
                     {"id":"li1", "platform":"linkedin", "name":"Business"}]},
-                "pull": store, "push": {"revision":1},
                 "metrics":{"rows":[{"views":352,"comments":6}]},
                 "threads":{"threads":[{"id":"conversation1","name":"Reader"}]},
                 "messages":{"messages":[{"name":"Reader","text":"Question"}]},
@@ -423,12 +419,6 @@ class Workspace(unittest.TestCase):
         self.loc("#submit").click()
         self.loc('nav a[href*="services"]').click()
         expect(self.loc("#membership")).to_contain_text("active")
-        self.loc("#pull").click()
-        self.loc("#push").click()
-        expect(self.loc("#revision")).to_contain_text("1 plans")
-        self.p.evaluate("localStorage.removeItem('titans:user:a:schedule')")
-        self.loc("#restore").click()
-        expect(self.loc("#servicesResult")).to_contain_text("Restored")
         self.loc("#account").select_option("ig1")
         expect(self.loc("#caption")).to_have_text("Publish on request")
         self.loc("#metrics").click()

@@ -1,28 +1,26 @@
 import {identity} from "../server/identity.js";
 import {requireValue} from "../server/core.js";
-import {sync, store} from "../server/storage.js";
+import {customers} from "../server/customers.js";
 import {billing} from "../server/billing.js";
 import {social} from "../server/social.js";
 
-export async function run(env, uid, data) {
+export async function run(env, uid, data, records = customers(env)) {
     const members = JSON.parse(env.STUDIO_MEMBERS || "{}");
     const member = Object.hasOwn(members, uid) && members[uid];
     requireValue(member, 403, "Connected services are unavailable for this account.");
-    const cloud = Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN);
     const connected = Boolean(member.socialKey && member.profileId && env.STUDIO_ORIGIN);
     const paid = member.billing === true;
     const {action} = data;
-    if (action === "features") return {cloud, social:connected, paid:paid && connected && cloud};
-    if (["push","pull","erase"].includes(action)) return sync(store(env), uid, data);
     requireValue(connected, 403, "Social connections are unavailable.");
     requireValue(!Object.entries(members).some(([id, other]) => id !== uid &&
         (other.profileId === member.profileId || other.socialKey === member.socialKey)), 503, "Check account configuration.");
+    if (action === "features") return {social:true, paid};
     if (["membership","checkout","portal"].includes(action)) {
         requireValue(paid, 403);
-        return billing(env, store(env), uid, action);
+        return billing(env, records, uid, action);
     }
     if (paid && action === "schedule") {
-        const membership = await billing(env, store(env), uid, "membership");
+        const membership = await billing(env, records, uid, "membership");
         requireValue(membership.active, 403, "A subscription is required for automatic publishing.");
     }
     return social(env, member, data);

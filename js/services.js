@@ -1,5 +1,5 @@
-import {user, write, key} from "./session.js";
-import {drafts, schedule, element} from "./planner.js";
+import {user} from "./session.js";
+import {schedule, element} from "./planner.js";
 
 const $ = id => document.getElementById(id);
 const account = $("account");
@@ -7,7 +7,6 @@ const recipient = $("recipient");
 const notice = $("servicesResult");
 const dateLabel = date => date ? new Date(date).toLocaleString() : "—";
 let busy = false;
-let cloud;
 let plans = [];
 let mayPublish = false;
 
@@ -36,56 +35,11 @@ async function run(task) {
         notice.classList.add("error");
     } finally {
         controls.forEach(el => el.disabled = false);
-        $("push").disabled = !cloud;
-        $("erase").disabled = $("restore").disabled = !cloud?.record;
         $("schedule").disabled = !mayPublish || !plans.length;
         $("reply").disabled = $("text").disabled = !recipient.value || recipient.dataset.ready !== recipient.value;
         busy = false;
     }
 }
-
-function describe(copy) {
-    return copy.draft.length + " saved versions and " + copy.schedule.length + " plans";
-}
-
-async function checkCloud() {
-    cloud = undefined;
-    $("revision").textContent = "";
-    cloud = await call("pull");
-    $("revision").textContent = cloud.record ? "Revision " + cloud.revision + " · " + describe(cloud.record) : "No cloud copy.";
-}
-
-$("pull").onclick = () => run(checkCloud);
-$("push").onclick = () => run(async () => {
-    const record = {draft:drafts(), schedule:schedule()};
-    if (!confirm("Replace the cloud copy with " + describe(record) + " from this device?")) return;
-    await call("push", {revision:cloud.revision, record});
-    await checkCloud();
-    return "Saved in the cloud.";
-});
-$("erase").onclick = () => run(async () => {
-    if (!confirm("Delete the cloud copy? This cannot be undone.")) return;
-    await call("erase", {revision:cloud.revision});
-    await checkCloud();
-    return "Cloud copy removed.";
-});
-$("restore").onclick = () => run(async () => {
-    const expected = cloud.revision;
-    await checkCloud();
-    if (cloud.revision !== expected || !cloud.record) return "Cloud copy changed. Review it first.";
-    if (!confirm("Replace all saved drafts and plans on this device with " + describe(cloud.record) + "?")) return;
-    const previous = localStorage.getItem(key("draft"));
-    write("draft", cloud.record.draft);
-    try {
-        write("schedule", cloud.record.schedule);
-    } catch (error) {
-        if (previous === null) localStorage.removeItem(key("draft"));
-        else localStorage.setItem(key("draft"), previous);
-        throw error;
-    }
-    fillPlans();
-    return "Restored the cloud copy on this device.";
-});
 
 for (const action of ["checkout","portal"]) {
     $(action).onclick = () => run(async () => location.assign((await call(action)).url));
@@ -222,8 +176,6 @@ $("reply").onclick = () => run(async () => {
 
 run(async () => {
     const features = await call("features");
-    $("cloud").hidden = !features.cloud;
-    if (!features.social) return features.cloud ? "Cloud sync available." : "Services are not enabled for this account.";
     $("social").hidden = false;
     mayPublish = !features.paid;
     let canSubscribe = false;

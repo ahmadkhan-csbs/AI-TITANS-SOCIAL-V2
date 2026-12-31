@@ -2,13 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import handler, {run} from "../api/studio.js";
 import {billing} from "../server/billing.js";
-import {sync} from "../server/storage.js";
+import {customers} from "../server/customers.js";
 
 const member = {profileId:"one", socialKey:"mock-only"};
 const env = {
     STUDIO_ORIGIN:"https://example.com", STUDIO_MEMBERS:JSON.stringify({alice:member}),
     STUDIO_STRIPE_KEY:"sk_test_mock", STUDIO_STRIPE_PRICE:"price_123",
-    UPSTASH_REDIS_REST_URL:"https://redis.example.com", UPSTASH_REDIS_REST_TOKEN:"mock"
 };
 const account = {profileId:"one",id:"ig1",platform:"instagram",isActive:true,username:"Studio"};
 const plan = {action:"schedule", accountId:"ig1", content:"Post", scheduledFor:"2099-01-01T10:30:00Z", requestId:"123"};
@@ -83,42 +82,25 @@ test("metrics and replies stay with the selected profile and thread", async t =>
     assert.equal((await run(env,"alice",{...reply,conversationId:"c"})).accepted,true);
 });
 
-test("cloud records use a per-user revision and reject invalid records and stale writes", async () => {
-    const records = new Map();
-    const redis = async (command,...args) => {
-        if (command === "HMGET") return records.get(args[0]) || [null,null];
-        const [, ,key,expected,value] = args;
-        if ((records.get(key)?.[0] ?? 0) !== expected) return -1;
-        records.set(key,[expected+1,value]);
-        return expected+1;
-    };
-    const copy = {action:"push",revision:0,record:{draft:[{content:"hello"}],schedule:[]}};
-    await sync(redis,"a",copy);
-    await assert.rejects(sync(redis,"a",copy),{code:409});
-    await assert.rejects(sync(redis,"b",{...copy,record:{draft:[null],schedule:[]}}),{code:400});
-    assert.deepEqual((await sync(redis,"a",{action:"pull"})).record,copy.record);
-    assert.equal((await sync(redis,"b",{action:"pull"})).record,null);
-    await sync(redis,"a",{action:"erase",revision:1});
-    assert.deepEqual(await sync(redis,"a",{action:"pull"}),{revision:2,record:null});
-});
-
 test("subscription gates cannot be bypassed using a browser-supplied payment state", async t => {
-    mock(t,url=>{
-        assert.equal(url.host,"redis.example.com");
-        return {result:null};
-    });
     const paid = {...env,STUDIO_MEMBERS:JSON.stringify({alice:{...member,billing:true}})};
-    await assert.rejects(run(paid,"alice",{...plan,active:true}),{code:403});
+    await assert.rejects(run(paid,"alice",{...plan,active:true},{find:async()=>null}),{code:403});
     await assert.rejects(billing({...env,STUDIO_STRIPE_KEY:"sk_live_mock"},null,"alice","checkout"),{code:503});
 });
 
 test("Stripe checkout, entitlement and portal use server choices", async t => {
     let customer, active = false;
-    const redis = async (cmd,key,value) => {
-        assert.equal(key,"studio:customer:test:alice");
-        if (cmd === "SET") customer=value;
-        return customer;
-    };
+    const records = customers(env, {
+        get:async path => {
+            assert.ok(path.startsWith("sandbox/billing/"));
+            return customer && {stream:JSON.stringify({id:customer})};
+        },
+        put:async (path,body,options) => {
+            assert.equal(options.access,"private");
+            assert.equal(options.allowOverwrite,false);
+            customer=JSON.parse(body).id;
+        }
+    });
     mock(t,(url,options)=>{
         const params = options.body;
         if (url.pathname === "/v1/customers") return {id:"cus_123"};
@@ -133,9 +115,9 @@ test("Stripe checkout, entitlement and portal use server choices", async t => {
         }
         return {url:"https://example.org" + url.pathname};
     });
-    assert.equal((await billing(env,redis,"alice","checkout")).url,"https://example.org/v1/checkout/sessions");
+    assert.equal((await billing(env,records,"alice","checkout")).url,"https://example.org/v1/checkout/sessions");
     active=true;
-    assert.equal((await billing(env,redis,"alice","membership")).active,true);
-    await assert.rejects(billing(env,redis,"alice","checkout"),{code:409});
-    assert.equal((await billing(env,redis,"alice","portal")).url,"https://example.org/v1/billing_portal/sessions");
+    assert.equal((await billing(env,records,"alice","membership")).active,true);
+    await assert.rejects(billing(env,records,"alice","checkout"),{code:409});
+    assert.equal((await billing(env,records,"alice","portal")).url,"https://example.org/v1/billing_portal/sessions");
 });
