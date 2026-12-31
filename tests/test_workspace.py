@@ -391,6 +391,66 @@ class Workspace(unittest.TestCase):
         expect(other.locator("#planTotal")).to_have_text("1")
         expect(other.locator("#mix strong").first).to_have_text("1")
 
+    def test_connected_services(self):
+        log = []
+        store = {"revision": 0, "record": None}
+        def api(route):
+            data = route.request.post_data_json
+            log.append(data)
+            action = data["action"]
+            if action == "push":
+                store.update(revision=1, record=data["record"])
+            replies = {
+                "features": {"social": True, "paid": True, "cloud": True},
+                "membership": {"active": True, "portal": True, "existing": True},
+                "accounts": {"accounts": [
+                    {"id":"ig1", "platform":"instagram", "name":"Studio"},
+                    {"id":"li1", "platform":"linkedin", "name":"Business"}]},
+                "pull": store, "push": {"revision":1},
+                "metrics":{"rows":[{"views":352,"comments":6}]},
+                "threads":{"threads":[{"id":"conversation1","name":"Reader"}]},
+                "messages":{"messages":[{"name":"Reader","text":"Question"}]},
+                "reply":{"accepted":True},
+                "schedule":{"status":"scheduled","id":"queued1"}
+            }
+            route.fulfill(json=replies[action])
+        self.p.route("**/api/studio", api)
+        self.p.set_viewport_size({"width":390,"height":844})
+        self.open("scheduler",False)
+        self.loc("#schedulePlatform").select_option("Instagram")
+        self.loc("#scheduleDate").fill("2099-01-02")
+        self.loc("#postContent").fill("Publish on request")
+        self.loc("#submit").click()
+        self.loc('nav a[href*="services"]').click()
+        expect(self.loc("#membership")).to_contain_text("active")
+        self.loc("#pull").click()
+        self.loc("#push").click()
+        expect(self.loc("#revision")).to_contain_text("1 plans")
+        self.p.evaluate("localStorage.removeItem('titans:user:a:schedule')")
+        self.loc("#restore").click()
+        expect(self.loc("#servicesResult")).to_contain_text("Restored")
+        self.loc("#account").select_option("ig1")
+        expect(self.loc("#caption")).to_have_text("Publish on request")
+        self.loc("#metrics").click()
+        expect(self.loc("#remoteMetrics")).to_contain_text("352")
+        self.loc("#threads").click()
+        self.loc("#recipient").select_option("conversation1")
+        expect(self.loc("#remoteMessages")).to_contain_text("Question")
+        self.loc("#text").fill("Reply for Reader")
+        self.loc("#reply").click()
+        expect(self.loc("#remoteMessages")).to_contain_text("Reply for Reader")
+        self.assertEqual(log[-1]["conversationId"], "conversation1")
+        self.assertNotIn("schedule", [a["action"] for a in log])
+        self.loc("#image").fill("https://example.com/post.jpg")
+        self.loc("#schedule").click()
+        expect(self.loc("#servicesResult")).to_contain_text("scheduled")
+        self.assertEqual(log[-1]["accountId"], "ig1")
+        self.assertEqual(self.p.evaluate("document.documentElement.scrollWidth"), 390)
+        self.loc("#account").select_option("li1")
+        expect(self.loc("#inbox")).to_be_hidden()
+        expect(self.loc("#remoteMessages")).to_be_empty()
+        expect(self.loc("#schedule")).to_be_disabled()
+
     def test_preferences(self):
         self.open("settings")
         self.loc("#setName").fill("Taylor")

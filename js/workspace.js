@@ -10,6 +10,8 @@ const pages = {
 async function start() {
     const { user, demo, sdk, auth, profile, route, status } = await import("./session.js");
     const page = document.body.dataset.page;
+    if (demo && page === "services") return location.replace(route("settings.html"));
+    if (!demo) pages.services = ["Services", "M4 12h16M12 4v16"];
     if (!Object.hasOwn(pages, page)) throw new Error("Unknown page");
     const side = document.getElementById("sidebar");
     side.innerHTML = `
