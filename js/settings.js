@@ -70,3 +70,5 @@ function preference(id, key, field, fallback) {
 }
 preference("defaultPlatform", "platform", "value", "LinkedIn");
 preference("remind", "remind", "checked", true);
+
+if (!demo) await import("./cloud.js");

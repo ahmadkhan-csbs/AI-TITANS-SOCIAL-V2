@@ -15,6 +15,12 @@ Write a caption, choose a platform and plan a time to post. See the next seven d
 
 Local plans are manual. Eligible signed-in users can separately queue posts in **Services**. See the [connected services pilot](docs/connected-services.md) for setup, access, costs and release checks. The inbox is a practice area with scripted replies and local file-name previews. Reloading resets the conversation. Analytics updates the draft count, upcoming platform mix and past plan totals as local records change. A separate demo report uses sample data and supports filtered CSV and print/PDF reports. The demo makes no external posts or purchases.
 
+## Manual cloud sync
+
+Verified accounts can use **Settings → Cloud sync**. Check the cloud copy, upload on the first device, then check and restore on the second. Each operation replaces the chosen destination. Record limit is 750 KB. Deleting a cloud copy removes the content and leaves a fresh revision marker. Guests never call the cloud endpoint. Unfinished forms and preferences stay local.
+
+Deploy with a private Vercel Blob store connected to the project. The server uses the injected `BLOB_READ_WRITE_TOKEN` and the verified Firebase UID. Preview and production use separate path prefixes. The editor and scheduler work locally without storage access.
+
 ## Storage and privacy
 
 Cloud copies are optional for provisioned members. Uploading or restoring replaces the destination copy. The guest workspace is shared by people using the same browser profile. Signed-in data uses a separate namespace for each Firebase user ID. Start a named draft with **New draft** or branch from a saved version with **Save as copy**. Each draft has its own history. Preview layout and truncation hints adjust to the selected network. The editor keeps a local version each time you save a changed caption or its settings. Select a saved version and choose **Open version** to recover it. Older single drafts remain readable. Character limits are estimates, especially for links and emoji.
