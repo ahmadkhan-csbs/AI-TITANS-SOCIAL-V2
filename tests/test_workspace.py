@@ -167,7 +167,7 @@ class Workspace(unittest.TestCase):
         self.loc("#search").fill("unrelated")
         expect(self.loc("#scheduledList")).to_contain_text("No matching")
         self.loc("#search").fill("past")
-        self.loc(".danger").click()
+        self.loc(".post .danger").click()
         expect(self.loc(".post")).to_have_count(0)
 
     def test_caption_edits_preserve_both_occurrences_of_a_repeated_hour(self):
@@ -232,6 +232,129 @@ class Workspace(unittest.TestCase):
         expect(self.loc("#chatMessages")).to_contain_text("sample.txt")
         self.loc(".conversation").first.click()
         expect(self.loc("#messageInput")).to_have_value("First draft")
+
+    def test_draft_versions_and_mobile_notices(self):
+        self.p.set_viewport_size({"width": 390, "height": 844})
+        self.open("ai-content")
+        self.p.evaluate("""localStorage.setItem('titans:guest:draft',
+            JSON.stringify({platform:"Threads",content:"Before upgrade"}))""")
+        self.p.reload()
+        expect(self.loc("#output")).to_have_value("Before upgrade")
+        self.loc("#platform").select_option("X")
+        self.loc("#output").fill("a" * 281)
+        expect(self.loc("#counter")).to_contain_text("280")
+        self.loc("#saveBtn").click()
+        expect(self.loc("#status")).to_be_in_viewport(ratio=1)
+        self.loc("#saveBtn").click()
+        expect(self.loc("#versions option")).to_have_count(2)
+        self.loc("#versions").select_option("1")
+        self.loc("#loadVersion").click()
+        expect(self.loc("#output")).to_have_value("Before upgrade")
+        expect(self.loc("#platform")).to_have_value("Threads")
+        self.loc("#versions").select_option("0")
+        self.loc("#loadVersion").click()
+        self.loc("#plan").click()
+        expect(self.loc("#planCount")).to_contain_text("280")
+        self.loc("#scheduleDate").fill(self.loc("#scheduleDate").get_attribute("min"))
+        self.loc("#scheduleTime").fill("00:00")
+        self.loc("#submit").click()
+        expect(self.loc("#status")).to_contain_text("future")
+        expect(self.loc("#status")).to_be_in_viewport(ratio=1)
+        self.loc("#scheduleDate").fill("2099-09-09")
+        self.loc("#submit").click()
+        expect(self.loc("#status")).to_contain_text("Added")
+        expect(self.loc("#status")).to_be_in_viewport(ratio=1)
+
+    def test_unsaved_plans_and_edits_survive_navigation(self):
+        self.open("scheduler")
+        self.loc("#postContent").fill("First version")
+        self.loc("#scheduleDate").fill("2099-09-09")
+        self.loc("#schedulePlatform").select_option("Instagram")
+        self.loc('nav a[href*="analytics"]').click()
+        self.loc('nav a[href*="scheduler"]').click()
+        expect(self.loc("#postContent")).to_have_value("First version")
+        expect(self.loc("#schedulePlatform")).to_have_value("Instagram")
+        expect(self.loc("#scheduleDate")).to_have_value("2099-09-09")
+        self.loc("#submit").click()
+        self.loc(".post button").first.click()
+        self.loc("#postContent").fill("Updated")
+        self.p.reload()
+        expect(self.loc("#submit")).to_have_text("Save changes")
+        self.loc("#submit").click()
+        self.p.reload()
+        expect(self.loc(".post p")).to_have_text("Updated")
+        expect(self.loc("#postContent")).to_have_value("")
+
+    def test_today_and_week_use_local_day(self):
+        self.p.clock.set_fixed_time("2030-06-04T16:00:00Z")
+        self.open("dashboard")
+        self.p.evaluate("""localStorage.setItem('titans:guest:schedule', JSON.stringify([
+            {id:'1',platform:'X',content:'Yesterday',scheduledAt:'2030-06-04T02:00:00Z'},
+            {id:'2',platform:'X',content:'Today',scheduledAt:'2030-06-05T03:59:00Z'},
+            {id:'3',platform:'X',content:'Tomorrow',scheduledAt:'2030-06-05T04:00:00Z'}
+        ]))""")
+        self.p.reload()
+        expect(self.loc("#today")).to_have_text("1")
+        self.loc("#today").click()
+        expect(self.loc(".post p")).to_have_text("Today")
+        with self.p.expect_download() as file:
+            self.loc("#exportCalendar").click()
+        data = file.value.path().read_text()
+        self.assertIn("Today", data)
+        self.assertNotIn("Tomorrow", data)
+        self.loc('nav a[href*="dashboard"]').click()
+        self.loc("#week a").nth(1).click()
+        expect(self.loc(".post p")).to_have_text("Tomorrow")
+
+    def test_filtered_inbox_guards_recipient(self):
+        self.open("inbox")
+        self.loc("#messageInput").fill("Only for Rahul")
+        self.loc("#searchInput").fill("Sneha")
+        expect(self.loc("#sendBtn")).to_be_disabled()
+        expect(self.loc(".chat")).to_be_hidden()
+        self.loc(".conversation:visible").click()
+        expect(self.loc(".user-details h3")).to_have_text("Sneha Dhara")
+        expect(self.loc("#messageInput")).to_have_value("")
+        self.loc("#searchInput").fill("missing123")
+        expect(self.loc("#sendBtn")).to_be_disabled()
+        self.loc("#searchInput").fill("")
+        self.loc('[data-filter="unread"]').click()
+        self.loc(".conversation:visible").first.click()
+        expect(self.loc("#sendBtn")).to_be_enabled()
+        self.loc(".conversation").first.click()
+        expect(self.loc("#messageInput")).to_have_value("Only for Rahul")
+
+    def test_exit_respects_guest_and_personal_storage(self):
+        self.open("scheduler")
+        self.loc("#postContent").fill("Incomplete")
+        self.p.evaluate("""() => {
+            localStorage.setItem('titans:user:a:draft', 'personal');
+            localStorage.setItem('titans:guest:platform', '"X"');
+        }""")
+        self.loc("#logoutBtn").click()
+        self.loc("#keepGuest").click()
+        self.p.wait_for_url("**/index.html")
+        self.open("scheduler")
+        expect(self.loc("#postContent")).to_have_value("Incomplete")
+        self.loc("#logoutBtn").click()
+        self.loc("#clearGuest").click()
+        self.p.wait_for_url("**/index.html")
+        self.assertEqual(self.p.evaluate("localStorage.getItem('titans:user:a:draft')"), "personal")
+        self.assertIsNone(self.p.evaluate("localStorage.getItem('titans:guest:platform')"))
+        self.open("scheduler")
+        expect(self.loc("#postContent")).to_have_value("")
+
+    def test_public_guide_and_home_links(self):
+        self.p.set_viewport_size({"width": 320, "height": 800})
+        self.p.goto(BASE + "index.html")
+        self.assertEqual(self.p.evaluate("document.documentElement.scrollWidth"), 320)
+        expect(self.loc("header nav a").last).to_have_attribute("href", "https://ahmad-portfolio-ten-psi.vercel.app/#contact")
+        self.loc('footer a[href="workspace-guide.html"]').click()
+        expect(self.loc("#privacy")).to_be_visible()
+        expect(self.loc("#usage")).to_be_visible()
+        self.assertEqual(self.p.evaluate("document.documentElement.scrollWidth"), 320)
+        self.loc('a[href="signup.html"]').click()
+        expect(self.loc('a[href="workspace-guide.html#privacy"]')).to_be_visible()
 
     def test_preferences(self):
         self.open("settings")

@@ -16,25 +16,27 @@
             <header class="line top"><span id="mode"></span><a id="signIn" hidden href="login.html">Sign in →</a></header>
             <h1>Scheduler</h1>
             <p class="sub">Plan in local time. Posts stay in this browser and are never published automatically.</p>
-            <div id="status" role="status"></div>
 
             <div class="columns">
                 <form id="scheduleForm" class="panel stack">
                     <div class="line"><h2 id="formTitle">Plan a post</h2><button type="button" id="useDraft">Use draft</button></div>
                     <label>Platform<select id="schedulePlatform"><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>X</option><option>Threads</option></select></label>
-                    <label>Post content<textarea id="postContent" rows="6" maxlength="3000" required placeholder="Write or paste a caption"></textarea></label>
+                    <label>Post content<textarea id="postContent" aria-describedby="planCount" rows="6" maxlength="3000" required placeholder="Write or paste a caption"></textarea></label>
+                    <small id="planCount" aria-live="polite"></small>
                     <div class="pair">
                         <label>Date<input type="date" id="scheduleDate" required></label>
                         <label>Time<input type="time" id="scheduleTime" required></label>
                     </div>
                     <small id="timezone"></small>
+                    <div id="status" role="status"></div>
                     <button class="primary" id="submit">Add to schedule</button>
+                    <small id="recovery" role="status"></small>
                     <button id="cancel" type="button" hidden>Cancel edit</button>
                 </form>
                 <section class="panel stack">
                     <div class="line">
                         <h2 id="postCount"></h2>
-                        <select aria-label="Schedule period" id="period"><option value="future">Upcoming</option><option value="past">Past</option></select>
+                        <select aria-label="Schedule period" id="period"><option value="future">Upcoming</option><option value="today">Later today</option><option value="past">Past</option></select>
                     </div>
                     <input type="search" aria-label="Search planned posts" placeholder="Search platform or caption…" id="search">
                     <div id="scheduledList"></div>

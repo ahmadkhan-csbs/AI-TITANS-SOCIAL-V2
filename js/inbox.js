@@ -165,7 +165,9 @@ function selectConversation(conversation) {
     activeConversation = conversation;
     updateChatHeader(conversation);
     renderConversationMessages(conversation);
-    if (activeFilter === "unread") applyConversationFilters();
+    // Opening an unread conversation marks it read. Keep it visible for replies.
+    if (activeFilter === "unread") filterButtons.find(b => b.dataset.filter === "all").click();
+    else applyConversationFilters();
 }
 
 function conversationMatchesSearch(conversation, keyword) {
@@ -196,6 +198,14 @@ function applyConversationFilters() {
         if (isVisible) count++;
         conversation.style.display = isVisible ? "flex" : "none";
     });
+    const hidden = !activeConversation || activeConversation.style.display === "none";
+    const prompt = document.getElementById("chooseChat");
+    prompt.hidden = !hidden;
+    prompt.textContent = hidden && count ? "Select a matching conversation to reply." :
+        hidden ? "Change your search or filter to find a conversation." : "";
+    document.querySelector(".chat").hidden = hidden;
+    sendBtn.disabled = messageInput.disabled = hidden;
+    messageInput.setAttribute("aria-label", hidden ? "Reply" : "Reply to " + getConversationName(activeConversation));
     document.getElementById("matches").textContent = count ? count + (count === 1 ? " conversation" : " conversations") : "No matching conversations.";
 }
 
@@ -237,6 +247,7 @@ function appendIncomingReply(text, conversation) {
 }
 
 function sendMessage() {
+    if (sendBtn.disabled || !activeConversation) return;
     const previews = document.getElementById("filePreviewContainer");
     const names = Array.from(previews?.querySelectorAll(".file-name") || [], item => "File preview · " + item.textContent);
     const text = [messageInput.value.trim(), ...names].filter(Boolean).join("\n");
@@ -244,7 +255,6 @@ function sendMessage() {
     previews?.replaceChildren();
 
     const conversation = activeConversation;
-    if (!conversation) return;
     pendingReplies.set(conversation, (pendingReplies.get(conversation) || 0) + 1);
     appendOutgoingMessage(text);
     applyConversationFilters();
