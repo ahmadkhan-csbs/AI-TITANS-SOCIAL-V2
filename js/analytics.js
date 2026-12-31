@@ -1,66 +1,45 @@
-import { auth } from "../firebase/firebase.js";
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { download } from "./session.js";
+import { element } from "./planner.js";
 
-const metrics = { followers: "18.4K", reach: "124K", engagement: "92%", posts: "245" };
-let growthChart;
-
-function createGrowthChart() {
-    const canvas = document.getElementById("growthChart");
-    if (!canvas) return;
-    const labels = ["1", "5", "10", "15", "20", "25", "30"];
-    const values = [1200, 2400, 3500, 6000, 9800, 14200, 18400];
-    const summary = "Sample follower growth. " + labels.map((day, i) => `Day ${day}: ${values[i]}`).join(", ");
-    canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", summary);
-    let fallback = document.getElementById("growthSummary");
-    if (typeof Chart === "undefined") {
-        if (!fallback) {
-            fallback = document.createElement("p");
-            fallback.id = "growthSummary";
-            canvas.after(fallback);
-        }
-        fallback.textContent = summary;
-        canvas.hidden = true;
-        return;
-    }
-    fallback?.remove();
-    canvas.hidden = false;
-    growthChart?.destroy();
-    growthChart = new Chart(canvas, {
-        type: "line",
-        data: { labels, datasets: [{ label: "Followers", data: values, borderColor: "#60a5fa", backgroundColor: "rgba(96, 165, 250, 0.18)", fill: true, tension: 0.35 }] },
-        options: { responsive: true, maintainAspectRatio: false }
+// All summaries, chart points and exports come from the same illustrative rows.
+const sample = [
+    ["LinkedIn", 8400, 58000, 84, "9.2%", [6200,6500,6900,6800,7400,7600,8120,8400]],
+    ["Instagram", 5800, 43000, 67, "8.8%", [4800,4700,5100,5300,5200,5600,5570,5800]],
+    ["Facebook", 2900, 21000, 45, "8.1%", [2140,2260,2400,2490,2530,2520,2610,2900]],
+    ["X", 1200, 9000, 33, "7.5%", [600,660,820,900,940,1080,1170,1200]],
+    ["Threads", 950, 6200, 16, "7.9%", [450,525,550,700,750,790,870,950]]
+];
+const $ = id => document.getElementById(id);
+const filtered = () => sample.filter(row => !$("filter").value || row[0] === $("filter").value);
+function render() {
+    const rows = filtered();
+    ["followersCount","reachCount","postCount"].forEach((id,i) => {
+        $(id).textContent = rows.reduce((total,row) => total + row[i+1],0).toLocaleString();
     });
+    $("rows").replaceChildren();
+    for (const row of rows) {
+        const tr = element("tr","");
+        for (const cell of row.slice(0,5)) tr.append(element("td", cell));
+        $("rows").append(tr);
+    }
+    $("chart").replaceChildren();
+    const totals = [1,5,10,15,20,24,27,30].map((day,i) => ({
+        day, followers: rows.reduce((sum,row) => sum + row[5][i],0)
+    }));
+    const max = Math.max(...totals.map(item => item.followers));
+    for (const {day, followers} of totals) {
+        const bar = element("div", "");
+        const block = element("span", "");
+        block.style.height = Math.round(126 * followers / max) + "px";
+        bar.append(element("strong", followers.toLocaleString()), block, element("small", "Day " + day));
+        $("chart").append(bar);
+    }
 }
 
-function downloadCsv() {
-    const csv = ["Platform,Followers,Reach,Engagement", "LinkedIn,8400,58000,92%", "Instagram,5800,43000,88%", "Facebook,2900,21000,81%", "X,1200,9000,75%", "Threads,950,6200,79%"].join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "analytics-report.csv";
-    link.click();
-    URL.revokeObjectURL(url);
-}
-
-onAuthStateChanged(auth, (user) => {
-    if (!user) { window.location.href = "login.html"; return; }
-    const welcome = document.querySelector(".welcome-text");
-    if (welcome) welcome.textContent = `Welcome back, ${user.displayName || user.email} 👋`;
-});
-
-document.getElementById("refreshAnalytics")?.addEventListener("click", () => {
-    document.getElementById("followersCount").textContent = metrics.followers;
-    document.getElementById("reachCount").textContent = metrics.reach;
-    document.getElementById("engagementCount").textContent = metrics.engagement;
-    document.getElementById("postCount").textContent = metrics.posts;
-    createGrowthChart();
-});
-document.getElementById("downloadCSV")?.addEventListener("click", downloadCsv);
-document.getElementById("downloadPDF")?.addEventListener("click", () => alert("PDF export is coming soon."));
-document.getElementById("logoutBtn")?.addEventListener("click", async () => {
-    if (!window.confirm("Do you want to log out?")) return;
-    await signOut(auth);
-    window.location.href = "login.html";
-});
-createGrowthChart();
+$("filter").onchange = render;
+$("downloadPDF").onclick = () => window.print();
+$("downloadCSV").onclick = () => {
+    const rows = filtered().map(row => row.slice(0,5).join(","));
+    download("sample-analytics.csv", ["Platform,Followers,Reach,Posts,Engagement",...rows].join("\r\n"), "text/csv;charset=utf-8");
+};
+render();

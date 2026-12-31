@@ -1,266 +1,111 @@
-import {
-    auth,
-    provider
-} from "../firebase/firebase.js";
+const $ = id => document.getElementById(id);
+const form = document.querySelector("form");
+const login = form.id === "loginForm";
+const notice = $("errorMessage");
+const buttons = document.querySelectorAll("button");
+const setBusy = busy => buttons.forEach(button => button.disabled = busy);
+setBusy(true);
+let firebase;
+let busy = false;
 
-import {
-    signInWithEmailAndPassword,
-    sendEmailVerification,
-    signOut,
-    sendPasswordResetEmail,
-    signInWithPopup
-} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-
-
-// =====================================
-// Elements
-// =====================================
-
-const form = document.getElementById("loginForm");
-const loginBtn = document.getElementById("loginBtn");
-const errorMessage = document.getElementById("errorMessage");
-
-const emailInput = document.getElementById("email");
-const passwordInput = document.getElementById("password");
-
-const togglePassword = document.getElementById("togglePassword");
-const forgotBtn = document.getElementById("forgotPassword");
-const googleBtn = document.getElementById("googleBtn");
-
-
-// =====================================
-// Login
-// =====================================
-
-form.addEventListener("submit", async (e) => {
-
-    e.preventDefault();
-
-    errorMessage.textContent = "";
-
-    const email = emailInput.value.trim();
-    const password = passwordInput.value;
-
-    if (email === "" || password === "") {
-
-        errorMessage.textContent =
-        "Please fill all fields.";
-
-        return;
-
+$("togglePassword").onchange = event => {
+    for (const field of [$("password"), $("confirmPassword")]) {
+        if (field) field.type = event.target.checked ? "text" : "password";
     }
+};
 
-    loginBtn.disabled = true;
-    loginBtn.innerHTML = "Logging in...";
-
+async function run(action) {
+    if (!firebase || busy) return;
+    busy = true;
+    setBusy(true);
+    notice.textContent = "Please wait…";
     try {
+        await action(firebase);
+    } catch (error) {
+        const messages = {
+            "auth/email-already-in-use": "This email is registered. Log in or reset your password.",
+            "auth/weak-password": "Choose a stronger password.",
+            "auth/invalid-email": "Check the email address.",
+            "auth/invalid-credential": "Check your email address and password.",
+            "auth/too-many-requests": "Too many attempts. Please wait before retrying.",
+            "auth/popup-closed-by-user": "Google sign-in cancelled.",
+            "auth/popup-blocked": "Allow pop-ups to sign in with Google.",
+            "auth/unauthorized-domain": "Sign-in is unavailable on this domain."
+        };
+        notice.textContent = messages[error.code] || "Could not complete this request. Check your connection and try again.";
+    } finally {
+        busy = false;
+        setBusy(false);
+    }
+}
 
-        const userCredential =
-        await signInWithEmailAndPassword(
-            auth,
-            email,
-            password
-        );
+async function completeLogin({auth, sdk}, user) {
+    if (user.emailVerified) {
+        location.replace("dashboard.html");
+        return;
+    }
+    try {
+        await sdk.sendEmailVerification(user);
+        notice.textContent = "Check your inbox for a verification link, then sign in again.";
+    } catch {
+        notice.textContent = "Verify your email before signing in. Another link could not be sent yet.";
+    } finally {
+        await sdk.signOut(auth);
+    }
+}
 
-        const user = userCredential.user;
-
-        // Latest Firebase data
-        await user.reload();
-
-        if (!auth.currentUser.emailVerified) {
-
-            await sendEmailVerification(auth.currentUser);
-
-            errorMessage.textContent =
-            "Please verify your email first. Verification email has been sent again.";
-
-            await signOut(auth);
-
-            loginBtn.disabled = false;
-            loginBtn.innerHTML = "Login";
-
+form.onsubmit = event => {
+    event.preventDefault();
+    run(async client => {
+        const {auth, sdk} = client;
+        const email = $("email").value.trim();
+        const password = $("password").value;
+        if (login) {
+            const {user} = await sdk.signInWithEmailAndPassword(auth, email, password);
+            return completeLogin(client, user);
+        }
+        const name = $("name").value.trim();
+        if (!name) {
+            notice.textContent = "Enter your name.";
             return;
-
         }
-
-        alert(`Welcome ${user.displayName || "User"} 🎉`);
-
-        window.location.href = "dashboard.html";
-
-    }
-
-    catch (error) {
-
-        switch (error.code) {
-
-            case "auth/invalid-credential":
-                errorMessage.textContent =
-                "Invalid email or password.";
-                break;
-
-            case "auth/user-not-found":
-                errorMessage.textContent =
-                "Account not found.";
-                break;
-
-            case "auth/wrong-password":
-                errorMessage.textContent =
-                "Wrong password.";
-                break;
-
-            case "auth/invalid-email":
-                errorMessage.textContent =
-                "Invalid email format.";
-                break;
-
-            case "auth/too-many-requests":
-                errorMessage.textContent =
-                "Too many attempts. Please try again later.";
-                break;
-
-            default:
-                errorMessage.textContent =
-                error.message;
-
+        if (password !== $("confirmPassword").value) {
+            notice.textContent = "Passwords do not match.";
+            return;
         }
-
-    }
-
-    loginBtn.disabled = false;
-    loginBtn.innerHTML = "Login";
-
-});
-
-
-// =====================================
-// Show / Hide Password
-// =====================================
-
-togglePassword.addEventListener("click", () => {
-
-    if (passwordInput.type === "password") {
-
-        passwordInput.type = "text";
-
-        togglePassword.classList.remove("fa-eye");
-        togglePassword.classList.add("fa-eye-slash");
-
-    }
-
-    else {
-
-        passwordInput.type = "password";
-
-        togglePassword.classList.remove("fa-eye-slash");
-        togglePassword.classList.add("fa-eye");
-
-    }
-
-});
-
-
-// =====================================
-// Forgot Password
-// =====================================
-
-forgotBtn.addEventListener("click", async (e) => {
-
-    e.preventDefault();
-
-    const email = emailInput.value.trim();
-
-    if (email === "") {
-
-        alert("Please enter your email first.");
-
-        return;
-
-    }
-
-    try {
-
-        await sendPasswordResetEmail(auth, email);
-
-        alert("Password reset link has been sent to your email.");
-
-    }
-
-    catch (error) {
-
-        switch (error.code) {
-
-            case "auth/user-not-found":
-                alert("No account found with this email.");
-                break;
-
-            case "auth/invalid-email":
-                alert("Please enter a valid email.");
-                break;
-
-            default:
-                alert(error.message);
-
+        const {user} = await sdk.createUserWithEmailAndPassword(auth, email, password);
+        try {
+            await sdk.updateProfile(user, {displayName: name});
+            await sdk.sendEmailVerification(user);
+            notice.textContent = "Account created. Verify the link in your inbox, then log in.";
+            form.reset();
+            $("togglePassword").dispatchEvent(new Event("change"));
+        } catch {
+            notice.textContent = "Account created. Log in to request a verification link and finish your profile.";
+        } finally {
+            await sdk.signOut(auth);
         }
+    });
+};
 
-    }
+if (login) {
+    $("forgotPassword").onclick = () => {
+        if (!$("email").reportValidity()) return;
+        run(async ({auth,sdk}) => {
+            await sdk.sendPasswordResetEmail(auth, $("email").value.trim());
+            notice.textContent = "If the account is eligible, check its inbox for a reset link.";
+        });
+    };
+    $("googleBtn").onclick = () => run(async client => {
+        const result = await client.sdk.signInWithPopup(client.auth, client.provider);
+        await completeLogin(client, result.user);
+    });
+}
 
-});
-
-
-// =====================================
-// Google Login
-// =====================================
-
-googleBtn.addEventListener("click", async () => {
-
-    errorMessage.textContent = "";
-
-    googleBtn.disabled = true;
-
-    googleBtn.innerHTML = `
-        <i class="fa-brands fa-google"></i>
-        Signing in...
-    `;
-
-    try {
-
-        const result = await signInWithPopup(auth, provider);
-
-        const user = result.user;
-
-        alert(`Welcome ${user.displayName} 🎉`);
-
-        window.location.href = "dashboard.html";
-
-    }
-
-    catch (error) {
-
-        console.log(error);
-
-        switch (error.code) {
-
-            case "auth/popup-closed-by-user":
-
-                errorMessage.textContent =
-                "Google sign in cancelled.";
-
-                break;
-
-            default:
-
-                errorMessage.textContent =
-                error.message;
-
-        }
-
-    }
-
-    googleBtn.disabled = false;
-
-    googleBtn.innerHTML = `
-        <i class="fa-brands fa-google"></i>
-        Continue with Google
-    `;
-
-});
+try {
+    firebase = await import("../firebase/firebase.js");
+    setBusy(false);
+    notice.textContent = location.search === "?verify=1" ? "Verify your email before continuing." : "";
+} catch {
+    notice.textContent = "Sign-in unavailable. Check your connection or try the guest demo.";
+}

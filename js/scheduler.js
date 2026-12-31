@@ -1,171 +1,169 @@
-import { auth } from "../firebase/firebase.js";
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { download, write, read, status } from "./session.js";
+import { schedule, watchSchedule, platforms, element, postCard } from "./planner.js";
+import { calendar } from "./calendar.js";
 
-const storageKey = "aiTitansSocialScheduledPosts";
-const form = document.getElementById("scheduleForm");
-const platform = document.getElementById("schedulePlatform");
-const content = document.getElementById("postContent");
-const dateInput = document.getElementById("scheduleDate");
-const timeInput = document.getElementById("scheduleTime");
-const scheduledList = document.getElementById("scheduledList");
-const emptyState = document.getElementById("emptyState");
-const postCount = document.getElementById("postCount");
-const logoutBtn = document.getElementById("logoutBtn");
+const $ = id => document.getElementById(id);
+const form = $("scheduleForm");
+const platform = $("schedulePlatform");
+const content = $("postContent");
+const date = $("scheduleDate");
+const time = $("scheduleTime");
+const list = $("scheduledList");
+const period = $("period");
+const query = new URLSearchParams(location.search);
+let editing = null;
+if (query.get("view") === "past") period.value = "past";
 
-function getPosts() {
-    try {
-        const posts = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-        return Array.isArray(posts) && posts.every(post =>
-            post && typeof post.id === "string" && typeof post.scheduledAt === "string"
-        ) ? posts : null;
-    } catch {
-        return null;
-    }
+function localDate(value) {
+    return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-function savePosts(posts) {
-    try {
-        localStorage.setItem(storageKey, JSON.stringify(posts));
-        return true;
-    } catch {
-        alert("Schedule not saved. Check browser storage and retry.");
-        return false;
-    }
+function fill(value) {
+    date.value = localDate(value);
+    time.value = value.toTimeString().slice(0,5);
 }
 
-function formatDate(dateTime) {
-    return new Intl.DateTimeFormat("en-IN", {
-        dateStyle: "medium",
-        timeStyle: "short"
-    }).format(new Date(dateTime));
-}
-
-let refreshTimer;
-
-function renderPosts() {
-    clearTimeout(refreshTimer);
-    scheduledList.replaceChildren();
-    const saved = getPosts();
-    if (!saved) {
-        postCount.textContent = "Cannot read this browser’s schedule. Check storage and reload.";
-        emptyState.classList.add("hidden");
-        return;
-    }
-    const posts = saved
-        .filter((post) => new Date(post.scheduledAt).getTime() > Date.now())
-        .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
-    if (posts.length) {
-        // Long deadlines exceed the signed 32-bit timeout limit.
-        const delay = new Date(posts[0].scheduledAt).getTime() - Date.now();
-        refreshTimer = setTimeout(renderPosts, Math.min(delay, 2147483647));
-    }
-    postCount.textContent = `${posts.length} post${posts.length === 1 ? "" : "s"} scheduled`;
-    emptyState.classList.toggle("hidden", posts.length > 0);
-
-    posts.forEach((post) => {
-        const card = document.createElement("article");
-        card.className = "scheduled-card";
-
-        const meta = document.createElement("div");
-        meta.className = "post-meta";
-        const badge = document.createElement("span");
-        badge.className = "platform-badge";
-        badge.textContent = post.platform;
-        const date = document.createElement("span");
-        date.className = "post-date";
-        date.textContent = formatDate(post.scheduledAt);
-        meta.append(badge, date);
-
-        const postText = document.createElement("p");
-        postText.className = "post-content";
-        postText.textContent = post.content;
-
-        const deleteButton = document.createElement("button");
-        deleteButton.className = "delete-btn";
-        deleteButton.type = "button";
-        deleteButton.innerHTML = '<i class="fa-regular fa-trash-can"></i> Remove';
-        deleteButton.addEventListener("click", () => {
-            const saved = getPosts();
-            if (!saved) return alert("Could not read the schedule. No posts were removed.");
-            if (!savePosts(saved.filter((item) => item.id !== post.id))) return;
-            renderPosts();
-        });
-
-        card.append(meta, postText, deleteButton);
-        scheduledList.appendChild(card);
-    });
-}
-
-form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const scheduledAt = new Date(`${dateInput.value}T${timeInput.value}`);
-    const postText = content.value.trim();
-
-    if (!postText) {
-        alert("Please write post content before scheduling.");
-        content.focus();
-        return;
-    }
-
-    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt <= new Date()) {
-        alert("Please choose a future date and time.");
-        return;
-    }
-
-    // Date normalizes a nonexistent wall time during a spring-forward gap.
-    const [year, month, day] = dateInput.value.split("-").map(Number);
-    const [hour, minute] = timeInput.value.split(":").map(Number);
-    if (scheduledAt.getFullYear() !== year || scheduledAt.getMonth() + 1 !== month ||
-        scheduledAt.getDate() !== day || scheduledAt.getHours() !== hour ||
-        scheduledAt.getMinutes() !== minute) {
-        alert("This local time does not exist in your time zone. Choose another time.");
-        timeInput.focus();
-        return;
-    }
-
-    const posts = getPosts();
-    if (!posts) return alert("Cannot read the current schedule. Your changes were not saved.");
-    posts.push({
-        id: crypto.randomUUID(),
-        platform: platform.value,
-        content: postText,
-        scheduledAt: scheduledAt.toISOString()
-    });
-
-    if (!savePosts(posts)) return;
+function reset() {
+    editing = null;
     form.reset();
-    setDefaultDateTime();
-    renderPosts();
-});
-
-function setDefaultDateTime() {
-    const nextHour = new Date();
-    nextHour.setHours(nextHour.getHours() + 1, 0, 0, 0);
-    const toLocalDate = (date) => {
-        const offsetDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-        return offsetDate.toISOString().split("T")[0];
-    };
-    dateInput.min = toLocalDate(new Date());
-    dateInput.value = toLocalDate(nextHour);
-    timeInput.value = nextHour.toTimeString().slice(0, 5);
+    try {
+        const preferred = read("platform", "LinkedIn");
+        if (platforms.includes(preferred)) platform.value = preferred;
+    } catch { /* Keep the default when storage is blocked. */ }
+    const next = new Date();
+    next.setHours(next.getHours() + 1, 0, 0, 0);
+    fill(next);
+    $("submit").textContent = "Add to schedule";
+    $("formTitle").textContent = "Plan a post";
+    $("cancel").hidden = true;
+    $("useDraft").hidden = false;
 }
 
-onAuthStateChanged(auth, (user) => {
-    if (!user) window.location.href = "login.html";
-});
+function canReplace() {
+    return !content.value.trim() || confirm("Replace the current text in the planner?");
+}
 
-logoutBtn.addEventListener("click", async () => {
-    if (!window.confirm("Do you want to log out?")) return;
-    await signOut(auth);
-    window.location.href = "login.html";
-});
+function useDraft() {
+    try {
+        const draft = read("draft", null);
+        if (!draft?.content?.trim()) return status("Save a draft in AI Content first.", true);
+        if (draft.content.length > 3000) return status("Shorten your draft to 3,000 characters in AI Content.", true);
+        if (!canReplace()) return;
+        content.value = draft.content;
+        if (platforms.includes(draft.platform)) platform.value = draft.platform;
+        status("Draft loaded. Choose a time and add it to your schedule.");
+    } catch {
+        status("Could not read the saved draft. You can paste the caption instead.", true);
+    }
+}
 
-window.addEventListener("storage", event => {
-    if (event.key === storageKey || event.key === null) renderPosts();
-});
-document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) renderPosts();
-});
+function edit(post) {
+    if (!canReplace()) return;
+    editing = post;
+    platform.value = post.platform;
+    content.value = post.content;
+    fill(new Date(post.scheduledAt));
+    $("submit").textContent = "Save changes";
+    $("formTitle").textContent = "Edit post";
+    $("cancel").hidden = false;
+    $("useDraft").hidden = true;
+    content.focus();
+    status("");
+}
 
-setDefaultDateTime();
-renderPosts();
+function unchanged(posts, original) {
+    const current = posts.find(p => p.id === original.id);
+    if (JSON.stringify(current) === JSON.stringify(original)) return true;
+    status("This post changed in another tab. Reopen it before saving.", true);
+    return false;
+}
+
+function remove(post) {
+    if (!confirm("Remove this plan from your browser?")) return;
+    try {
+        const posts = schedule();
+        if (!unchanged(posts, post)) return;
+        write("schedule", posts.filter(p => p.id !== post.id));
+        if (editing?.id === post.id) reset();
+        refresh();
+        status("Plan removed.");
+    } catch {
+        status("Could not remove the plan. Check browser storage.", true);
+    }
+}
+
+function render(posts, now) {
+    list.replaceChildren();
+    $("exportCalendar").disabled = true;
+    date.min = localDate(new Date());
+    if (!posts) {
+        $("postCount").textContent = "Unavailable";
+        list.textContent = "Could not read your schedule. Check browser storage and reload.";
+        return;
+    }
+    const past = period.value === "past";
+    const keyword = $("search").value.toLowerCase().trim();
+    const visible = posts.filter(p => (Date.parse(p.scheduledAt) <= now.getTime()) === past &&
+        (p.platform + " " + p.content).toLowerCase().includes(keyword));
+    if (past) visible.reverse();
+    $("exportCalendar").disabled = !visible.length;
+    $("exportCalendar").onclick = () => download("post-plan.ics", calendar(visible), "text/calendar;charset=utf-8");
+    $("postCount").textContent = visible.length + (visible.length === 1 ? " post" : " posts");
+    if (!visible.length) list.textContent = keyword ? "No matching captions." : past ? "No past plans." : "No upcoming posts yet.";
+    for (const post of visible) {
+        const card = postCard(post);
+        const actions = element("div", "", "actions");
+        const change = element("button", past ? "Reschedule" : "Edit");
+        change.onclick = () => edit(post);
+        const discard = element("button", "Remove", "danger");
+        discard.onclick = () => remove(post);
+        actions.append(change, discard);
+        card.append(actions);
+        list.append(card);
+    }
+}
+
+reset();
+$("timezone").textContent = "Time zone · " + Intl.DateTimeFormat().resolvedOptions().timeZone;
+const refresh = watchSchedule(render);
+$("search").oninput = refresh;
+period.onchange = refresh;
+$("useDraft").onclick = useDraft;
+$("cancel").onclick = () => { reset(); status(""); };
+if (query.has("draft")) useDraft();
+
+form.onsubmit = event => {
+    event.preventDefault();
+    const value = new Date(date.value + "T" + time.value);
+    if (!content.value.trim() || content.value.length > 3000) {
+        return status("Enter a caption up to 3,000 characters.", true);
+    }
+    if (!Number.isFinite(value.getTime()) || value.getTime() <= Date.now()) {
+        return status("Choose a future date and time.", true);
+    }
+    if (localDate(value) !== date.value || value.toTimeString().slice(0,5) !== time.value) {
+        return status("This time does not exist in your time zone. Choose another.", true);
+    }
+    try {
+        const posts = schedule();
+        if (editing && !unchanged(posts, editing)) return;
+        const post = {
+            id: editing?.id ?? crypto.randomUUID(),
+            content: content.value.trim(),
+            platform: platform.value,
+            scheduledAt: value.toISOString()
+        };
+        if (posts.some(p => p.id !== post.id && p.scheduledAt === post.scheduledAt &&
+            p.platform === post.platform && p.content === post.content)) {
+            return status("This caption is already planned for that time.", true);
+        }
+        write("schedule", [...posts.filter(p => p.id !== post.id), post]);
+        status(editing ? "Plan updated." : "Added to your local schedule.");
+        reset();
+        period.value = "future";
+        $("search").value = "";
+        refresh();
+    } catch {
+        status("Could not save your plan. Check browser storage. Your text is still here.", true);
+    }
+};

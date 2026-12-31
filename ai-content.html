@@ -1,180 +1,51 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>AI Content | AI TITANS SOCIAL</title>
-
-<link rel="stylesheet" href="css/ai-content.css">
-
-<link rel="stylesheet"
-href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="css/workspace.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Content · AI Titans Social</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/studio.css">
 </head>
-
-<body>
-
-<div class="dashboard">
-
-<!-- ================= Sidebar ================= -->
-
-<aside class="sidebar workspace">
-    <div class="logo"><h2>🚀 AI TITANS</h2></div>
-    <nav class="workspace-links" aria-label="Workspace">
-        <a href="dashboard.html"><i class="fa-solid fa-house" aria-hidden="true"></i>Dashboard</a>
-        <a href="ai-content.html" aria-current="page"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>AI Content</a>
-        <a href="scheduler.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>Scheduler</a>
-        <a href="analytics.html"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Analytics</a>
-        <a href="inbox.html"><i class="fa-solid fa-comments" aria-hidden="true"></i>Inbox</a>
-        <a href="settings.html"><i class="fa-solid fa-gear" aria-hidden="true"></i>Settings</a>
-        <button type="button" id="logoutBtn" class="logout-btn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Logout</button>
-    </nav>
-</aside>
-
-<!-- ================= Main ================= -->
-
-<main class="main">
-
-<header>
-
-<h1>✨ AI Content Generator</h1>
-
-<p>Create amazing posts using AI</p>
-
-</header>
-
-<section class="generator">
-
-<div class="left">
-
-<label for="platform">Platform</label>
-
-<select id="platform">
-
-<option>LinkedIn</option>
-
-<option>Instagram</option>
-
-<option>Facebook</option>
-
-<option>X</option>
-
-<option>Threads</option>
-
-</select>
-
-<label for="topic">Topic</label>
-
-<input
-type="text"
-id="topic"
-placeholder="Enter Topic">
-
-<label for="tone">Tone</label>
-
-<select id="tone">
-
-<option>Professional</option>
-
-<option>Friendly</option>
-
-<option>Motivational</option>
-
-<option>Funny</option>
-
-<option>Educational</option>
-
-</select>
-
-<label for="length">Length</label>
-
-<select id="length">
-
-<option>Short</option>
-
-<option>Medium</option>
-
-<option>Long</option>
-
-</select>
-
-<label>
-
-<input
-type="checkbox"
-id="emoji"
-checked>
-
-Add Emoji
-
-</label>
-
-<label>
-
-<input
-type="checkbox"
-id="hashtags"
-checked>
-
-Add Hashtags
-
-</label>
-
-<button id="generateBtn">
-
-Generate Content
-
-</button>
-
-</div>
-
-<div class="right">
-
-<h2>Generated Content</h2>
-
-<textarea
-id="output" aria-label="Post editor"
-placeholder="Your AI generated post will appear here..."
-></textarea>
-
-<div class="buttons">
-
-<button id="copyBtn">
-
-Copy
-
-</button>
-
-<button id="downloadBtn">
-
-Download
-
-</button>
-
-<button id="saveBtn">
-
-Save Draft
-
-</button>
-
-</div>
-
-</div>
-
-</section>
-
-</main>
-
-</div>
-
-<script type="module" src="js/ai-content.js"></script>
-
+<body data-page="ai-content">
+    <p id="loading" role="status">Opening workspace… <a href="index.html">Home</a></p>
+    <div id="workspace" hidden>
+        <a href="#main" class="skip">Skip to content</a>
+        <aside id="sidebar"></aside>
+        <main id="main">
+            <header class="line top"><span id="mode"></span><a id="signIn" hidden href="login.html">Sign in →</a></header>
+            <h1>AI Content</h1>
+            <p class="sub">Create a first draft, edit the wording and send it to your planner.</p>
+            <div id="status" role="status"></div>
+
+            <div class="columns">
+                <form class="panel stack" id="create">
+                    <h2>Post details</h2>
+                    <label>Platform<select id="platform"><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>X</option><option>Threads</option></select></label>
+                    <label>Topic<input id="topic" placeholder="e.g. Our first open-source release" maxlength="800" required></label>
+                    <div class="pair">
+                        <label>Tone<select id="tone"><option>Professional</option><option>Friendly</option><option>Motivational</option><option>Funny</option><option>Educational</option></select></label>
+                        <label>Length<select id="length"><option>Short</option><option>Medium</option><option>Long</option></select></label>
+                    </div>
+                    <div class="actions">
+                        <label><input type="checkbox" id="emoji" checked> Emoji</label>
+                        <label><input type="checkbox" id="hashtags" checked> Hashtags</label>
+                    </div>
+                    <button class="primary" id="generateBtn">Generate content</button>
+                    <small id="generationNote">The topic and options go to Groq for generation. Leave out sensitive information.</small>
+                </form>
+                <section class="panel stack">
+                    <div class="line"><h2>Post editor</h2><span id="counter"></span></div>
+                    <textarea id="output" aria-label="Post editor" rows="10" placeholder="Write here or generate a caption…"></textarea>
+                    <div class="actions">
+                        <button id="copyBtn">Copy</button><button id="downloadBtn">Download</button>
+                        <button id="saveBtn">Save draft</button><button class="primary" id="plan">Schedule →</button>
+                    </div>
+                    <small>Saving replaces your current draft for this workspace. Scheduling keeps the draft.</small>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script type="module" src="js/workspace.js"></script>
 </body>
-
 </html>

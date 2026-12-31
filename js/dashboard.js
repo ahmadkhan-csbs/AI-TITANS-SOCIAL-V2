@@ -1,222 +1,41 @@
-import { auth } from "../firebase/firebase.js";
+import { profile, read } from "./session.js";
+import { watchSchedule, element, postCard } from "./planner.js";
 
-import {
-  onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-
-// ================= Hero Button =================
-
-const heroButton = document.querySelector(".hero-box button");
-
-if (heroButton) {
-  heroButton.addEventListener("click", () => {
-    window.location.href = "ai-content.html";
-  });
-}
-
-// ================= Notifications =================
-
-const bell = document.querySelector(".fa-bell");
-
-if (bell) {
-  bell.onclick = () => alert("🔔 No new notifications");
-}
-
-const mail = document.querySelector(".fa-envelope");
-
-if (mail) {
-  mail.onclick = () => { window.location.href = "inbox.html"; };
-}
-
-function enableAction(element, label, role = "button") {
-  if (!element) return;
-  element.tabIndex = 0;
-  element.setAttribute("role", role);
-  if (label) element.setAttribute("aria-label", label);
-  element.addEventListener("keydown", event => {
-    if (event.key === "Enter" || (role === "button" && event.key === " ")) {
-      event.preventDefault();
-      if (!event.repeat) element.click();
+const $ = id => document.getElementById(id);
+$("greet").textContent = "Welcome, " + profile().name;
+watchSchedule((posts, now) => {
+    $("next").replaceChildren();
+    $("week").replaceChildren();
+    let draft;
+    try {
+        draft = read("draft", null);
+        $("draft").textContent = draft?.content || "Start a new caption or write one from scratch.";
+        $("editDraft").textContent = draft ? "Continue editing →" : "Open editor →";
+    } catch {
+        $("draft").textContent = "This browser could not open the saved draft.";
     }
-  });
-}
-
-enableAction(bell, "Notifications");
-enableAction(mail, "Open inbox", "link");
-
-// ================= Counter Animation =================
-
-document.querySelectorAll(".card h2").forEach((counter) => {
-
-  const target = counter.innerText;
-
-  if (target.includes("K")) {
-
-    let end = parseFloat(target);
-
-    let value = 0;
-
-    const timer = setInterval(() => {
-
-      value += 0.2;
-
-      counter.innerText = value.toFixed(1) + "K";
-
-      if (value >= end) {
-
-        counter.innerText = target;
-
-        clearInterval(timer);
-
-      }
-
-    }, 30);
-
-  }
-
-  else if (target.includes("%")) {
-
-    let end = parseInt(target);
-
-    let value = 0;
-
-    const timer = setInterval(() => {
-
-      value++;
-
-      counter.innerText = value + "%";
-
-      if (value >= end) {
-
-        counter.innerText = target;
-
-        clearInterval(timer);
-
-      }
-
-    }, 20);
-
-  }
-
-  else {
-
-    let end = parseInt(target);
-
-    let value = 0;
-
-    let step = Math.ceil(end / 60);
-
-    const timer = setInterval(() => {
-
-      value += step;
-
-      counter.innerText = value;
-
-      if (value >= end) {
-
-        counter.innerText = target;
-
-        clearInterval(timer);
-
-      }
-
-    }, 20);
-
-  }
-
+    if (!posts) {
+        $("next").textContent = "Schedule unavailable. Check this browser’s storage.";
+        for (const id of ["today", "total", "past"]) $(id).textContent = "—";
+        return;
+    }
+    const upcoming = posts.filter(p => Date.parse(p.scheduledAt) > now.getTime());
+    const days = Array.from({length: 7}, (_,i) => {
+        const day = new Date(now);
+        day.setDate(now.getDate() + i);
+        const count = upcoming.filter(p => new Date(p.scheduledAt).toDateString() === day.toDateString()).length;
+        const item = element("div", "", "day");
+        item.append(element("span", day.toLocaleDateString(undefined, {weekday:"short"})),
+            element("strong", day.getDate()), element("small", count ? String(count) : "–"));
+        item.title = count + " upcoming";
+        $("week").append(item);
+        return count;
+    });
+    $("today").textContent = days[0];
+    try { $("today").parentElement.classList.toggle("highlight", days[0] > 0 && read("remind", true)); } catch { /* Optional highlight. */ }
+    $("total").textContent = upcoming.length;
+    $("past").textContent = posts.length - upcoming.length;
+    $("calendarDate").textContent = now.toLocaleDateString(undefined, {dateStyle:"long"});
+    if (!upcoming.length) $("next").textContent = "No upcoming posts. Plan a time for your first caption.";
+    for (const post of upcoming.slice(0,3)) $("next").append(postCard(post));
 });
-
-// ================= Greeting =================
-
-const hour = new Date().getHours();
-
-let greet = "🌙 Good Evening";
-
-if (hour < 12) {
-
-  greet = "🌅 Good Morning";
-
-}
-
-else if (hour < 18) {
-
-  greet = "☀️ Good Afternoon";
-
-}
-
-const heading = document.querySelector(".topbar h1");
-
-if (heading) {
-
-  heading.textContent = greet;
-
-}
-
-// ================= Firebase =================
-
-onAuthStateChanged(auth, (user) => {
-
-  if (!user) {
-
-    window.location.href = "login.html";
-
-    return;
-
-  }
-
-  const welcome = document.querySelector(".welcome-text");
-
-  if (welcome) {
-
-    welcome.textContent = `Welcome back ${user.displayName || user.email} 👋`;
-
-  }
-
-  const email = document.querySelector(".user-email");
-
-  if (email) {
-
-    email.textContent = user.email;
-
-  }
-
-  const profileName = document.querySelector(".profile span");
-
-  if (profileName) {
-
-    profileName.textContent = user.displayName || "User";
-
-  }
-
-  const profileImage = document.querySelector(".profile img");
-
-  if (profileImage && user.photoURL) {
-
-    profileImage.src = user.photoURL;
-
-  }
-
-});
-
-// ================= Logout =================
-
-const logoutBtn = document.getElementById("logoutBtn");
-
-if (logoutBtn) {
-
-  logoutBtn.onclick = async () => {
-
-    const ok = confirm("Logout?");
-
-    if (!ok) return;
-
-    await signOut(auth);
-
-    window.location.href = "login.html";
-
-  };
-
-}
-
-console.log("Dashboard Loaded ✅");

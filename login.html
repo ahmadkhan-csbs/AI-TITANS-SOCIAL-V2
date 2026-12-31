@@ -1,140 +1,27 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Login | AI TITANS SOCIAL</title>
-
-    <link rel="stylesheet" href="css/login.css">
-
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Welcome back · AI Titans Social</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/studio.css">
 </head>
+<body class="account">
+    <main class="panel stack">
+        <a class="brand" href="index.html"><img src="assets/favicon.svg" alt="">AI Titans <span>Social</span></a>
+        <h1>Welcome back</h1>
+        <div id="errorMessage" role="status">Connecting to Firebase…</div>
+        <form id="loginForm" class="stack">
 
-<body>
-
-<div class="container">
-
-    <!-- Left Side -->
-
-    <div class="left">
-
-        <h1>AI TITANS SOCIAL</h1>
-
-        <h2>Welcome Back 👋</h2>
-
-        <p>
-            Login to manage your AI powered social media dashboard.
-        </p>
-
-        <img src="assets/dashboard.png" alt="Dashboard">
-
-    </div>
-
-    <!-- Right Side -->
-
-    <div class="right">
-
-        <div class="login-box">
-
-            <h2>Login</h2>
-
-            <!-- Form Start -->
-
-            <form id="loginForm">
-
-                <!-- Email -->
-
-                <div class="input-box">
-
-                    <i class="fa-solid fa-envelope"></i>
-
-                    <input
-                        type="email"
-                        id="email" aria-label="Email address" autocomplete="username"
-                        placeholder="Email Address"
-                        required>
-
-                </div>
-
-                <!-- Password -->
-
-               <div class="input-box">
-
-    <i class="fa-solid fa-lock"></i>
-
-    <input
-        type="password"
-        id="password" aria-label="Password" autocomplete="current-password"
-        placeholder="Password"
-        required
-    >
-
-    <button type="button" id="togglePassword" class="fa-solid fa-eye"
-        aria-label="Toggle password visibility" aria-controls="password"
-        style="background: transparent; border: 0; padding: 4px; width: auto; margin: 0"></button>
-
-</div>
-
-                <!-- Error Message -->
-
-                <p id="errorMessage" role="alert"></p>
-
-                <a href="#" class="forgot" id="forgotPassword">
-    Forgot Password?
-</a>
-
-                <button type="submit" id="loginBtn">
-
-                    Login
-
-                </button>
-
-            </form>
-
-            <!-- Form End -->
-
-            <div class="divider">
-
-                OR
-
-            </div>
-
-            <button class="google" id="googleBtn">
-
-                <i class="fa-brands fa-google"></i>
-
-                Continue with Google
-
-            </button>
-
-            <p class="signup">
-
-    Don't have an account?
-
-    <a href="signup.html">
-
-        Create Account
-
-    </a>
-
-</p>
-
-        </div>
-
-    </div>
-
-</div>
-
-<script type="module" src="js/auth.js"></script>
-
+            <label>Email address<input type="email" id="email" required autocomplete="email"></label>
+            <label>Password<input type="password" id="password" required autocomplete="current-password" ></label>
+            <div class="line"><label><input type="checkbox" id="togglePassword"> Show password</label><button id="forgotPassword" type="button" class="link">Forgot password?</button></div>
+            <button id="loginBtn" class="primary" disabled>Log in</button>
+        </form>
+        <button id="googleBtn" type="button">Continue with Google</button><a href="signup.html">Create account →</a>
+        <a href="dashboard.html?demo=1">Explore the guest demo</a>
+    </main>
+    <script type="module" src="js/auth.js"></script>
 </body>
-
 </html>

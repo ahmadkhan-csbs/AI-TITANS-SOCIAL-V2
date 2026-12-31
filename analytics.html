@@ -1,49 +1,38 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analytics | AI TITANS SOCIAL</title>
-    <link rel="stylesheet" href="css/analytics.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link rel="stylesheet" href="css/workspace.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Analytics · AI Titans Social</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/studio.css">
 </head>
-<body>
-    <div class="dashboard">
-        <aside class="sidebar workspace">
-    <div class="logo"><h2>🚀 AI TITANS</h2></div>
-    <nav class="workspace-links" aria-label="Workspace">
-        <a href="dashboard.html"><i class="fa-solid fa-house" aria-hidden="true"></i>Dashboard</a>
-        <a href="ai-content.html"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>AI Content</a>
-        <a href="scheduler.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>Scheduler</a>
-        <a href="analytics.html" aria-current="page"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Analytics</a>
-        <a href="inbox.html"><i class="fa-solid fa-comments" aria-hidden="true"></i>Inbox</a>
-        <a href="settings.html"><i class="fa-solid fa-gear" aria-hidden="true"></i>Settings</a>
-        <button type="button" id="logoutBtn" class="logout-btn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Logout</button>
-    </nav>
-</aside>
-        <main class="main-content">
-            <header class="topbar"><div><h1>Analytics Dashboard</h1><p class="welcome-text">Monitor your social media performance</p></div></header>
-            <section class="stats" aria-label="Performance overview">
-                <article class="card"><div><h3>Total Followers</h3><h2 id="followersCount">18.4K</h2><p>+12% this month</p></div><i class="fa-solid fa-users"></i></article>
-                <article class="card"><div><h3>Total Reach</h3><h2 id="reachCount">124K</h2><p>+18% this month</p></div><i class="fa-solid fa-eye"></i></article>
-                <article class="card"><div><h3>Engagement</h3><h2 id="engagementCount">92%</h2><p>Excellent</p></div><i class="fa-solid fa-heart"></i></article>
-                <article class="card"><div><h3>Total Posts</h3><h2 id="postCount">245</h2><p>Last 30 days</p></div><i class="fa-solid fa-file-lines"></i></article>
+<body data-page="analytics">
+    <p id="loading" role="status">Opening workspace… <a href="index.html">Home</a></p>
+    <div id="workspace" hidden>
+        <a href="#main" class="skip">Skip to content</a>
+        <aside id="sidebar"></aside>
+        <main id="main">
+            <header class="line top"><span id="mode"></span><a id="signIn" hidden href="login.html">Sign in →</a></header>
+            <h1>Analytics</h1>
+            <p class="sub">Sample report for the last 30 days. These numbers are illustrative.</p>
+            <div id="status" role="status"></div>
+
+            <div class="line"><select id="filter" aria-label="Filter platforms"><option value="">All platforms</option><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>X</option><option>Threads</option></select>
+                <div class="actions"><button id="downloadCSV">Export CSV</button><button id="downloadPDF" class="primary">Print / Save PDF</button></div>
+            </div>
+            <section class="metrics" aria-label="Sample performance">
+                <div>Followers<strong id="followersCount"></strong></div>
+                <div>Reach<strong id="reachCount"></strong></div>
+                <div>Posts<strong id="postCount"></strong></div>
             </section>
-            <section class="charts-grid">
-                <article class="panel large-panel"><div class="panel-header"><h3>Follower growth</h3><button class="refresh-btn" id="refreshAnalytics" type="button">Refresh</button></div><canvas id="growthChart" aria-label="Follower growth over the last 30 days"></canvas></article>
-                <article class="panel"><div class="panel-header"><h3>Account summary</h3></div><div class="summary-box"><div class="summary-card"><h2>245</h2><p>Total posts</p></div><div class="summary-card"><h2>18.4K</h2><p>Followers</p></div><div class="summary-card"><h2>92%</h2><p>Engagement</p></div><div class="summary-card"><h2>124K</h2><p>Reach</p></div></div></article>
-            </section>
-            <section class="charts-grid">
-                <article class="panel"><div class="panel-header"><h3>Recent activity</h3></div><div class="activity-list"><div class="activity-item"><i class="fa-brands fa-linkedin"></i><div><h4>LinkedIn post published</h4><p>2 minutes ago</p></div></div><div class="activity-item"><i class="fa-brands fa-instagram"></i><div><h4>Instagram reel scheduled</h4><p>18 minutes ago</p></div></div><div class="activity-item"><i class="fa-brands fa-facebook"></i><div><h4>Facebook campaign started</h4><p>1 hour ago</p></div></div></div></article>
-                <article class="panel"><div class="panel-header"><h3>Platform performance</h3></div><div class="platform-list"><div class="platform-card"><div><h4>LinkedIn</h4><p>58K reach</p></div><span>92% engagement</span></div><div class="platform-card"><div><h4>Instagram</h4><p>43K reach</p></div><span>88% engagement</span></div><div class="platform-card"><div><h4>Facebook</h4><p>21K reach</p></div><span>81% engagement</span></div></div></article>
-            </section>
-            <section class="export-section" aria-label="Export analytics"><button id="downloadCSV" type="button"><i class="fa-solid fa-file-csv"></i> Export CSV</button><button id="downloadPDF" type="button" title="PDF export is not available yet"><i class="fa-solid fa-file-pdf"></i> Export PDF (soon)</button></section>
-            <footer class="footer"><p>© 2026 AI TITANS SOCIAL | Analytics Dashboard</p></footer>
+            <section class="panel"><h2>Follower growth</h2><div id="chart"></div></section>
+            <section class="panel"><h2>Platform performance</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable report">
+                <table><thead><tr><th>Platform</th><th>Followers</th><th>Reach</th><th>Posts</th><th>Engagement</th></tr></thead>
+                <tbody id="rows"></tbody></table>
+            </div></section>
         </main>
     </div>
-    <script type="module" src="js/analytics.js"></script>
+    <script type="module" src="js/workspace.js"></script>
 </body>
 </html>
