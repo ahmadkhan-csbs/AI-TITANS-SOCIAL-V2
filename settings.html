@@ -29,6 +29,18 @@
                     <button class="primary" id="saveProfile">Save changes</button>
                 </form>
                 <div class="stack">
+                    <section class="panel stack" id="cloudPanel" hidden>
+                        <div class="line"><h2>Cloud sync</h2><span class="tag">Manual</span></div>
+                        <p>Move saved drafts and plans between devices. Check the cloud copy first. Upload and restore replace the destination copy.</p>
+                        <small id="cloudSummary">Up to 750 KB per verified account. Unfinished forms and preferences stay local.</small>
+                        <div class="actions">
+                            <button class="primary" data-action="check">Check cloud copy</button>
+                            <button data-action="upload" disabled>Upload</button>
+                            <button data-action="restore" disabled>Restore</button>
+                            <button data-action="erase" class="danger" disabled>Delete cloud copy</button>
+                        </div>
+                        <p role="status" id="cloudResult"></p>
+                    </section>
                     <section class="panel stack"><h2>Security</h2>
                         <p id="securityText">A reset link will go to your sign-in email.</p>
                         <button id="reset">Send password reset link</button>

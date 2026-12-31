@@ -1,9 +1,5 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { identity } from "../server/identity.js";
 
-const project = "ai-titans-social";
-const keys = createRemoteJWKSet(new URL(
-    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
-));
 const requests = new Map();
 const minute = 60000;
 
@@ -15,21 +11,6 @@ function limited(uid) {
     const entry = requests.get(uid) || { count: 0, until: now + minute };
     requests.set(uid, entry);
     return ++entry.count > 10;
-}
-
-async function identity(header) {
-    const token = /^Bearer ([^\s]+)$/i.exec(header || "")?.[1];
-    if (!token) return null;
-    const {payload} = await jwtVerify(token, keys, {
-        issuer: "https://securetoken.google.com/" + project,
-        audience: project,
-        algorithms: ["RS256"],
-        requiredClaims: ["sub", "iat", "exp", "auth_time"]
-    });
-    if (payload.email_verified !== true || typeof payload.sub !== "string" ||
-        !payload.sub || payload.sub.length > 128 || payload.iat > Date.now()/1000 ||
-        payload.auth_time > Date.now()/1000) return null;
-    return payload.sub;
 }
 
 export default async function handler(req, res) {
