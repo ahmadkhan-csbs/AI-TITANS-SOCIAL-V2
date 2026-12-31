@@ -64,3 +64,21 @@ export function postCard(post) {
     card.append(meta, element("p", post.content));
     return card;
 }
+
+// Older workspaces stored one caption. Convert it only when a new version is saved.
+export function drafts() {
+    const stored = read("draft", null);
+    const entries = stored === null ? [] : Array.isArray(stored) ? stored : [stored];
+    if (entries.some(d => typeof d?.content !== "string")) throw new Error("Invalid draft");
+    return entries;
+}
+
+export function captionHint(platform, text, hint) {
+    const limit = { X: 280, Threads: 500, Instagram: 2200 }[platform];
+    const length = Array.from(text).length;
+    hint.textContent = length.toLocaleString() + (length === 1 ? " character" : " characters");
+    const warning = text.length > 3000 ? "Over planner limit" :
+        limit && length > limit ? "May exceed the standard " + platform + " limit (" + limit + ")" : "";
+    if (warning) hint.textContent += " · " + warning;
+    hint.classList.toggle("error", Boolean(warning));
+}

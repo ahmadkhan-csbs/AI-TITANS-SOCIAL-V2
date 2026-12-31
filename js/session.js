@@ -59,6 +59,7 @@ export function status(text, error = false) {
     const notice = document.getElementById("status");
     notice.textContent = text;
     notice.classList.toggle("error", error);
+    if (text && notice.closest(".stack")) notice.scrollIntoView({block: "nearest"});
 }
 
 export function download(filename, content, type) {

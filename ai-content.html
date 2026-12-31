@@ -16,7 +16,6 @@
             <header class="line top"><span id="mode"></span><a id="signIn" hidden href="login.html">Sign in →</a></header>
             <h1>AI Content</h1>
             <p class="sub">Create a first draft, edit the wording and send it to your planner.</p>
-            <div id="status" role="status"></div>
 
             <div class="columns">
                 <form class="panel stack" id="create">
@@ -35,13 +34,24 @@
                     <small id="generationNote">The topic and options go to Groq for generation. Leave out sensitive information.</small>
                 </form>
                 <section class="panel stack">
-                    <div class="line"><h2>Post editor</h2><span id="counter"></span></div>
-                    <textarea id="output" aria-label="Post editor" rows="10" placeholder="Write here or generate a caption…"></textarea>
+                    <div class="line"><h2>Post editor</h2><small id="editState"></small></div>
+                    <div id="history" hidden>
+                        <label>Saved versions<select id="versions"></select></label>
+                        <button type="button" id="loadVersion">Open version</button>
+                    </div>
+                    <textarea id="output" aria-describedby="counter" aria-label="Post editor" rows="10" placeholder="Write here or generate a caption…"></textarea>
+                    <small id="counter" aria-live="polite"></small>
                     <div class="actions">
                         <button id="copyBtn">Copy</button><button id="downloadBtn">Download</button>
                         <button id="saveBtn">Save draft</button><button class="primary" id="plan">Schedule →</button>
                     </div>
-                    <small>Saving replaces your current draft for this workspace. Scheduling keeps the draft.</small>
+                    <div id="status" role="status"></div>
+                    <small>Saving a changed caption keeps earlier versions in this browser.</small>
+                    <details>
+                        <summary>Preview for <span id="previewPlatform"></span></summary>
+                        <p id="previewText"></p>
+                        <small>Plain text preview. Character counts are estimates. Check links and emoji on the platform before posting.</small>
+                    </details>
                 </section>
             </div>
         </main>

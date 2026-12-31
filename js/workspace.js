@@ -42,8 +42,9 @@ async function start() {
             link.href = route(link.href);
         }
     });
+    if (demo) setupDemoExit();
     document.getElementById("logoutBtn").onclick = async event => {
-        if (demo) return location.assign("index.html");
+        if (demo) return document.getElementById("exitDemo").showModal();
         if (!confirm("Log out of your workspace?")) return;
         const button = event.currentTarget;
         button.disabled = true;
@@ -61,6 +62,45 @@ async function start() {
     document.getElementById("loading").remove();
     document.getElementById("workspace").hidden = false;
     window.dispatchEvent(new Event("workspace-ready"));
+}
+
+function setupDemoExit() {
+    const dialog = document.createElement("dialog");
+    dialog.id = "exitDemo";
+    dialog.setAttribute("aria-labelledby", "exitTitle");
+    dialog.innerHTML = `
+        <div class="stack">
+            <h2 id="exitTitle">Leave the guest demo?</h2>
+            <p>Anyone using this browser profile can reopen saved guest drafts, plans and preferences.
+            Clearing removes them and this tab’s unfinished plan. Close other demo tabs on shared devices.</p>
+            <p role="alert" class="error" hidden>Could not clear all guest data. Check browser storage.</p>
+            <div class="actions">
+                <button id="keepGuest">Keep and exit</button>
+                <button id="clearGuest" class="danger">Clear and exit</button>
+                <button id="stayGuest" autofocus>Cancel</button>
+            </div>
+        </div>`;
+    document.body.append(dialog);
+    dialog.querySelector("#stayGuest").onclick = () => dialog.close();
+    dialog.querySelector("#keepGuest").onclick = () => location.assign("index.html");
+    dialog.querySelector("#clearGuest").onclick = () => {
+        if (!confirm("Permanently clear guest data in this browser? This cannot be undone.")) return;
+        try {
+            for (const storage of [localStorage, sessionStorage]) {
+                for (const name of Object.keys(storage)) {
+                    if (name.startsWith("titans:guest:")) storage.removeItem(name);
+                }
+            }
+            dispatchEvent(new Event("guest-cleared"));
+            location.replace("index.html");
+        } catch {
+            dialog.querySelector(".error").hidden = false;
+        }
+    };
+    // Don't show a cached copy of cleared data when navigating back.
+    addEventListener("pageshow", event => {
+        if (event.persisted) location.reload();
+    });
 }
 
 start().catch(() => {

@@ -13,11 +13,15 @@ Write a caption, choose a platform and plan a time to post. See the next seven d
 3. Pick a future date and time in your device’s time zone. Add the plan and check **Dashboard**.
 4. Use **Scheduler** to find, edit, remove or reschedule posts. **Download visible plans** exports the filtered results as private 15-minute calendar events. The file contains your captions. Import it into a trusted calendar and configure reminders there.
 
-You publish posts manually. The inbox is a practice area with scripted replies and local file-name previews. Reloading resets the conversation. Analytics uses sample data and supports filtered CSV and print/PDF reports. Prices are illustrative. There is no billing or social network connection.
+You publish posts manually. The inbox is a practice area with scripted replies and local file-name previews. Reloading resets the conversation. Analytics uses sample data and supports filtered CSV and print/PDF reports. There is no billing or social network connection.
 
 ## Storage and privacy
 
-The guest workspace is shared by people using the same browser profile. Signed-in data uses a separate namespace for each Firebase user ID. Each workspace holds one saved draft, a plan list and local preferences. Signing out leaves local data on the device. Browser storage is not encrypted account storage. Avoid sensitive content on shared devices.
+The guest workspace is shared by people using the same browser profile. Signed-in data uses a separate namespace for each Firebase user ID. The editor keeps a local version each time you save a changed caption or its settings. Select a saved version and choose **Open version** to recover it. Older single drafts remain readable. Character limits are estimates, especially for links and emoji.
+
+Unfinished plans are recovered in the same tab until submitted or discarded. **Later today** and the seven day links show upcoming posts for the selected local day. Calendar export respects these filters.
+
+Use **Exit demo** to keep or clear guest data. Close other guest tabs first because unfinished forms are tab-specific. Clearing the demo leaves signed-in data alone. Signing out leaves local data on the device. Browser storage is not encrypted account storage. Avoid sensitive content on shared devices.
 
 The previous version used unscoped keys such as `aiTitansSocialDraft` and `aiTitansSocialScheduledPosts`. Those records remain untouched. The application cannot establish who created them, so it does not import them automatically. If you own the old records, use your browser’s local storage inspector to recover your text before clearing site data.
 

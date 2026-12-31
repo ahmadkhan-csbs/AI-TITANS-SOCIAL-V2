@@ -220,3 +220,19 @@ header.site, footer.site { padding: 22px 0; border-bottom: 1px solid var(--edge)
     #chart span { background: #ccc; print-color-adjust: exact; }
     th, td { padding: 7px; }
 }
+
+#history select { margin-bottom: 10px; }
+#previewText { white-space: pre-wrap; margin-block: 12px; }
+summary { cursor: pointer; color: var(--mint); }
+.stack #status:empty { display: none; }
+.stack #status:not(:empty) { margin: 0; scroll-margin: 12px; }
+#counter.error { color: #ffafa6; }
+#recovery:empty { display: none; }
+.day:not(:first-child) { color: var(--ink); }
+.day:hover { background: #282641; border-radius: 10px; }
+#exitDemo {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--edge);
+    max-width: min(90vw, 32rem); padding: 24px; border-radius: 18px;
+}
+#exitDemo::backdrop { background: #050912c9; }
+.site.guide { max-width: 760px; padding-block: 40px; }

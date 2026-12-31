@@ -1,5 +1,5 @@
-import { profile, read } from "./session.js";
-import { watchSchedule, element, postCard } from "./planner.js";
+import { profile, read, route } from "./session.js";
+import { watchSchedule, drafts, element, postCard } from "./planner.js";
 
 const $ = id => document.getElementById(id);
 $("greet").textContent = "Welcome, " + profile().name;
@@ -8,7 +8,7 @@ watchSchedule((posts, now) => {
     $("week").replaceChildren();
     let draft;
     try {
-        draft = read("draft", null);
+        draft = drafts()[0];
         $("draft").textContent = draft?.content || "Start a new caption or write one from scratch.";
         $("editDraft").textContent = draft ? "Continue editing →" : "Open editor →";
     } catch {
@@ -24,7 +24,10 @@ watchSchedule((posts, now) => {
         const day = new Date(now);
         day.setDate(now.getDate() + i);
         const count = upcoming.filter(p => new Date(p.scheduledAt).toDateString() === day.toDateString()).length;
-        const item = element("div", "", "day");
+        const item = element("a", "", "day");
+        const iso = new Date(day.getTime() - day.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        item.href = route("scheduler.html?day=" + iso);
+        item.setAttribute("aria-label", day.toLocaleDateString(undefined, {dateStyle:"long"}) + ", " + count + " upcoming");
         item.append(element("span", day.toLocaleDateString(undefined, {weekday:"short"})),
             element("strong", day.getDate()), element("small", count ? String(count) : "–"));
         item.title = count + " upcoming";

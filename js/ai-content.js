@@ -1,12 +1,12 @@
 import { user, demo, read, write, route, download, status } from "./session.js";
-import { platforms } from "./planner.js";
+import { platforms, drafts, captionHint } from "./planner.js";
 
 const $ = id => document.getElementById(id);
 const output = $("output");
 const generate = $("generateBtn");
 const controls = ["platform", "tone", "length", "topic", "emoji", "hashtags"];
 let pending;
-let lastSaved;
+let versions = [];
 let dirty = false;
 
 function snapshot() {
@@ -19,26 +19,51 @@ function snapshot() {
 }
 
 function count() {
-    const n = output.value.length;
-    $("counter").textContent = n.toLocaleString() + (n === 1 ? " character" : " characters");
-    if (n > 3000) $("counter").textContent += " · Over planner limit";
+    captionHint($("platform").value, output.value, $("counter"));
+    $("previewPlatform").textContent = $("platform").value;
+    $("previewText").textContent = output.value || "Your caption will appear here.";
 }
+
+function listVersions() {
+    const picker = $("versions");
+    picker.replaceChildren();
+    versions.forEach((item, i) => {
+        const label = (i === 0 ? "Latest" : "Version " + (versions.length - i)) +
+            " · " + (item.platform || "Draft") + " · " + item.content.slice(0, 55);
+        picker.add(new Option(label, String(i)));
+    });
+    $("history").hidden = !versions.length;
+}
+
+function load(draft) {
+    stop();
+    output.value = draft.content;
+    for (const id of controls) {
+        const control = $(id);
+        const value = draft[id];
+        if (control.type === "checkbox") control.checked = value === true;
+        else if (typeof value === "string" && (!control.options ||
+            Array.from(control.options).some(o => o.value === value))) control.value = value;
+    }
+    dirty = false;
+    $("editState").textContent = "";
+    count();
+}
+
+$("loadVersion").onclick = () => {
+    if (dirty && !confirm("Discard unsaved changes and open this version?")) return;
+    load(versions[$("versions").value]);
+    status("Version opened. Saving will keep your previous versions.");
+};
 
 function restore() {
     try {
         const preferred = read("platform", "LinkedIn");
         if (platforms.includes(preferred)) $("platform").value = preferred;
-        lastSaved = read("draft", null);
-        if (!lastSaved) return;
-        if (typeof lastSaved.content !== "string") throw new Error();
-        output.value = lastSaved.content;
-        for (const id of controls) {
-            const control = $(id);
-            const value = lastSaved[id];
-            if (control.type === "checkbox") control.checked = value === true;
-            else if (typeof value === "string" && (!control.options ||
-                Array.from(control.options).some(o => o.value === value))) control.value = value;
-        }
+        versions = drafts();
+        listVersions();
+        if (!versions.length) return;
+        load(versions[0]);
         status("Restored your saved draft.");
     } catch {
         status("Could not open the draft. Download your work before leaving.", true);
@@ -52,12 +77,16 @@ function save() {
         return false;
     }
     try {
-        const stored = read("draft", null);
-        if (JSON.stringify(stored) !== JSON.stringify(lastSaved) &&
-            !confirm("Another tab changed your draft. Replace its changes?")) return false;
-        write("draft", draft);
-        lastSaved = draft;
+        const stored = drafts();
+        // Read again so a save in another tab is retained, too.
+        if (JSON.stringify(stored[0]) !== JSON.stringify(draft)) {
+            stored.unshift(draft);
+            write("draft", stored);
+        }
+        versions = stored;
+        listVersions();
         dirty = false;
+        $("editState").textContent = "";
         status("Draft saved in this browser.");
         return true;
     } catch {
@@ -105,7 +134,8 @@ for (const id of [...controls, "output"]) {
         stop();
         dirty = true;
         count();
-        status("Unsaved changes");
+        $("editState").textContent = "Unsaved changes";
+        status("");
     };
 }
 
@@ -174,6 +204,7 @@ $("downloadBtn").onclick = () => {
     if (!output.value.trim()) return status("Enter text first.", true);
     download("caption.txt", output.value, "text/plain;charset=utf-8");
 };
+if (demo) addEventListener("guest-cleared", () => { dirty = false; });
 window.addEventListener("beforeunload", e => {
     if (dirty && output.value.trim()) {
         e.preventDefault();
