@@ -18,6 +18,10 @@ function localDate(value) {
     return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
+function matchesInputs(value) {
+    return localDate(value) === date.value && value.toTimeString().slice(0,5) === time.value;
+}
+
 function fill(value) {
     date.value = localDate(value);
     time.value = value.toTimeString().slice(0,5);
@@ -134,14 +138,19 @@ if (query.has("draft")) useDraft();
 
 form.onsubmit = event => {
     event.preventDefault();
-    const value = new Date(date.value + "T" + time.value);
+    // A fall-back hour occurs twice. Re-parsing an unchanged local time
+    // would move the second occurrence to the first one.
+    const original = editing && new Date(editing.scheduledAt);
+    const value = original && matchesInputs(original)
+        ? original
+        : new Date(date.value + "T" + time.value);
     if (!content.value.trim() || content.value.length > 3000) {
         return status("Enter a caption up to 3,000 characters.", true);
     }
     if (!Number.isFinite(value.getTime()) || value.getTime() <= Date.now()) {
         return status("Choose a future date and time.", true);
     }
-    if (localDate(value) !== date.value || value.toTimeString().slice(0,5) !== time.value) {
+    if (!matchesInputs(value)) {
         return status("This time does not exist in your time zone. Choose another.", true);
     }
     try {

@@ -170,6 +170,28 @@ class Workspace(unittest.TestCase):
         self.loc(".danger").click()
         expect(self.loc(".post")).to_have_count(0)
 
+    def test_caption_edits_preserve_both_occurrences_of_a_repeated_hour(self):
+        self.open("scheduler")
+        # On this day New York observes 01:30 twice, first in EDT and then in EST.
+        for hour in ("05", "06"):
+            instant = f"2099-11-01T{hour}:30:00.000Z"
+            self.p.evaluate("""when => localStorage.setItem('titans:guest:schedule',
+                JSON.stringify([{id:'a', platform:'X', content:'Original', scheduledAt:when}]))""", instant)
+            self.p.reload()
+            self.loc(".post button").first.click()
+            expect(self.loc("#scheduleTime")).to_have_value("01:30")
+            self.loc("#postContent").fill("New caption")
+            self.loc("#submit").click()
+            expect(self.loc(".post p")).to_have_text("New caption")
+            expect(self.loc(".post time")).to_have_attribute("datetime", instant)
+            with self.p.expect_download() as file:
+                self.loc("#exportCalendar").click()
+            self.assertIn(f"DTSTART:20991101T{hour}3000Z", file.value.path().read_text())
+        self.loc(".post button").first.click()
+        self.loc("#scheduleTime").fill("02:30")
+        self.loc("#submit").click()
+        expect(self.loc(".post time")).to_have_attribute("datetime", "2099-11-01T07:30:00.000Z")
+
     def test_cross_tab_edit_conflict(self):
         self.open("scheduler")
         self.loc("#postContent").fill("Original")
