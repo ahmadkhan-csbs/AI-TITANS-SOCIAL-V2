@@ -1,76 +1,27 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Account | AI TITANS SOCIAL</title>
-
-    <link rel="stylesheet" href="css/signup.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create an account · AI Titans Social</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/studio.css">
 </head>
-
-<body>
-
-<div class="container">
-
-    <div class="signup-box">
-
-        <h1>AI TITANS SOCIAL</h1>
-        <p>Create your account</p>
-
-        <form id="signupForm">
-
-            <input
-                type="text"
-                id="name"
-                autocomplete="name"
-                aria-label="Full Name"
-                placeholder="Full Name"
-                required
-            >
-
-            <input
-                type="email"
-                id="email"
-                autocomplete="email"
-                aria-label="Email Address"
-                placeholder="Email Address"
-                required
-            >
-
-            <input
-                type="password"
-                id="password"
-                autocomplete="new-password"
-                aria-label="Password"
-                placeholder="Password"
-                required
-            >
-
-            <input
-                type="password"
-                id="confirmPassword"
-                autocomplete="new-password"
-                aria-label="Confirm Password"
-                placeholder="Confirm Password"
-                required
-            >
-
-            <button type="submit">
-                Create Account
-            </button>
-
+<body class="account">
+    <main class="panel stack">
+        <a class="brand" href="index.html"><img src="assets/favicon.svg" alt="">AI Titans <span>Social</span></a>
+        <h1>Create an account</h1>
+        <div id="errorMessage" role="status">Connecting to Firebase…</div>
+        <form id="signupForm" class="stack">
+            <label>Full name<input id="name" autocomplete="name" required maxlength="64"></label>
+            <label>Email address<input type="email" id="email" required autocomplete="email"></label>
+            <label>Password<input type="password" id="password" required autocomplete="new-password" minlength="6"></label>
+            <div class="line"><label><input type="checkbox" id="togglePassword"> Show password</label><label>Confirm password<input type="password" id="confirmPassword" required autocomplete="new-password"></label></div>
+            <button id="signupBtn" class="primary" disabled>Create account</button>
         </form>
-
-        <div class="login-link">
-            Already have an account?
-            <a href="login.html">Login</a>
-        </div>
-
-    </div>
-
-</div>
-
-<script type="module" src="js/signup.js"></script>
-
+        <a href="login.html">Already registered? Log in →</a>
+        <a href="dashboard.html?demo=1">Explore the guest demo</a>
+    </main>
+    <script type="module" src="js/auth.js"></script>
 </body>
 </html>

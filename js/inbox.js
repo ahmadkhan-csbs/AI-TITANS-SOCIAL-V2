@@ -1,9 +1,4 @@
-import { auth } from "../firebase/firebase.js";
-
-import {
-    onAuthStateChanged,
-    signOut
-} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { status as showToast } from "./session.js";
 
 const conversations = Array.from(document.querySelectorAll(".conversation"));
 const searchInput = document.getElementById("searchInput");
@@ -12,8 +7,6 @@ const chatMessages = document.getElementById("chatMessages");
 const messageInput = document.getElementById("messageInput");
 const sendBtn = document.getElementById("sendBtn");
 const aiReplyBtn = document.getElementById("aiReplyBtn");
-const refreshBtn = document.querySelector(".refresh-btn");
-const logoutBtn = document.querySelector(".logout-btn");
 const emojiButton = document.querySelector(".input-action");
 const attachButton = document.querySelectorAll(".input-action")[1];
 const imageButton = document.querySelectorAll(".input-action")[2];
@@ -32,7 +25,7 @@ const platformLabels = {
 
 const conversationMessages = {
     "Rahul Sharma": [
-        ["incoming", "Hi Ahmad 👋\nI saw your AI TITANS SOCIAL project on GitHub.", "10:20 AM"],
+        ["incoming", "Hi there 👋\nI saw your AI TITANS SOCIAL project on GitHub.", "10:20 AM"],
         ["outgoing", "Thank you 😊\nI'm currently building an AI powered Social Media Dashboard.", "10:23 AM"],
         ["incoming", "Looks impressive. Can it generate LinkedIn, Instagram and X posts?", "10:25 AM"],
         ["outgoing", "Yes 🚀 AI Content Generator, Scheduler, Analytics and Inbox are all included.", "10:27 AM"],
@@ -68,19 +61,6 @@ let currentCategory = "smileys";
 const pendingReplies = new WeakMap();
 let activeConversation = conversations.find((item) => item.classList.contains("active")) || conversations[0];
 
-function showToast(message) {
-    const toast = document.createElement("div");
-    toast.className = "toast";
-    toast.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${message}</span>`;
-    document.body.appendChild(toast);
-
-    requestAnimationFrame(() => toast.classList.add("show"));
-    setTimeout(() => {
-        toast.classList.remove("show");
-        setTimeout(() => toast.remove(), 300);
-    }, 2400);
-}
-
 function getCurrentTime() {
     return new Date().toLocaleTimeString([], {
         hour: "2-digit",
@@ -99,27 +79,13 @@ function getConversationName(conversation) {
     return conversation?.querySelector("h4")?.textContent.trim() || "AI TITANS";
 }
 
-function getConversationAvatar(conversation) {
-    return conversation?.querySelector("img")?.src || "https://ui-avatars.com/api/?name=AI+Titans&background=4F46E5&color=fff";
-}
-
 function getConversationPlatform(conversation) {
     return conversation?.dataset.platform || "linkedin";
 }
 
-function createMessageElement(type, text, time, avatarSrc) {
+function createMessageElement(type, text, time) {
     const message = document.createElement("div");
     message.className = `message ${type}`;
-
-    if (type === "incoming") {
-        const avatar = document.createElement("div");
-        avatar.className = "message-avatar";
-        const image = document.createElement("img");
-        image.src = avatarSrc;
-        image.alt = "Avatar";
-        avatar.appendChild(image);
-        message.appendChild(avatar);
-    }
 
     const content = document.createElement("div");
     content.className = "message-content";
@@ -140,7 +106,6 @@ function renderConversationMessages(conversation) {
     if (!chatMessages) return;
 
     const name = getConversationName(conversation);
-    const avatar = getConversationAvatar(conversation);
     const messages = conversationMessages[name] || [["incoming", "Thanks for reaching out to AI TITANS SOCIAL.", getCurrentTime()]];
 
     chatMessages.innerHTML = "";
@@ -151,7 +116,7 @@ function renderConversationMessages(conversation) {
     chatMessages.appendChild(date);
 
     messages.forEach(([type, text, time]) => {
-        chatMessages.appendChild(createMessageElement(type, text, time, avatar));
+        chatMessages.appendChild(createMessageElement(type, text, time));
     });
 
     addTypingIndicator(conversation);
@@ -162,29 +127,19 @@ function addTypingIndicator(conversation) {
     if (!pendingReplies.get(conversation)) return;
     const indicator = document.createElement("div");
     indicator.className = "typing-indicator";
-    indicator.innerHTML = `
-        <div class="typing-avatar">
-            <img src="${getConversationAvatar(conversation)}" alt="Avatar">
-        </div>
-        <div class="typing-box"><span></span><span></span><span></span></div>
-    `;
+    indicator.textContent = "Typing…";
     chatMessages.appendChild(indicator);
 }
 
 function updateChatHeader(conversation) {
     const name = getConversationName(conversation);
-    const avatar = getConversationAvatar(conversation);
     const platform = platformLabels[getConversationPlatform(conversation)] || "Inbox";
 
     const headerName = document.querySelector(".user-details h3");
-    const headerAvatar = document.querySelector(".chat-user img");
     const headerStatus = document.querySelector(".user-details span");
 
     if (headerName) headerName.textContent = name;
-    if (headerAvatar) headerAvatar.src = avatar;
-    if (headerStatus) {
-        headerStatus.innerHTML = `<i class="fa-solid fa-circle"></i> Online • ${platform}`;
-    }
+    headerStatus.textContent = platform + " · Demo";
 }
 
 const drafts = new WeakMap();
@@ -205,6 +160,7 @@ function selectConversation(conversation) {
     }
     conversations.forEach((item) => item.classList.remove("active"));
     conversation.classList.add("active");
+    conversations.forEach(item => item.setAttribute("aria-pressed", String(item === conversation)));
     conversation.querySelector(".badge.unread")?.remove();
     activeConversation = conversation;
     updateChatHeader(conversation);
@@ -232,10 +188,15 @@ function conversationMatchesFilter(conversation) {
 function applyConversationFilters() {
     const keyword = searchInput?.value.trim().toLowerCase() || "";
 
+    let count = 0;
     conversations.forEach((conversation) => {
+        const lastMessage = conversationMessages[getConversationName(conversation)].at(-1);
+        conversation.querySelector("p").textContent = lastMessage[1];
         const isVisible = conversationMatchesSearch(conversation, keyword) && conversationMatchesFilter(conversation);
+        if (isVisible) count++;
         conversation.style.display = isVisible ? "flex" : "none";
     });
+    document.getElementById("matches").textContent = count ? count + (count === 1 ? " conversation" : " conversations") : "No matching conversations.";
 }
 
 function appendOutgoingMessage(text) {
@@ -254,6 +215,7 @@ function appendIncomingReply(text, conversation) {
     const sentAt = getCurrentTime();
     const name = getConversationName(conversation);
     conversationMessages[name] = [...(conversationMessages[name] || []), ["incoming", reply, sentAt]];
+    applyConversationFilters();
     if (activeConversation !== conversation) {
         const bottom = conversation.querySelector(".conversation-bottom");
         if (bottom) {
@@ -269,19 +231,23 @@ function appendIncomingReply(text, conversation) {
         return;
     }
     chatMessages?.querySelector(".typing-indicator")?.remove();
-    chatMessages?.appendChild(createMessageElement("incoming", reply, sentAt, getConversationAvatar(conversation)));
+    chatMessages?.appendChild(createMessageElement("incoming", reply, sentAt));
     addTypingIndicator(activeConversation);
     autoScroll();
 }
 
 function sendMessage() {
-    const text = messageInput?.value.trim();
-    if (!text) return;
+    const previews = document.getElementById("filePreviewContainer");
+    const names = Array.from(previews?.querySelectorAll(".file-name") || [], item => "File preview · " + item.textContent);
+    const text = [messageInput.value.trim(), ...names].filter(Boolean).join("\n");
+    if (!text) return showToast("Write a reply or choose a file first.");
+    previews?.replaceChildren();
 
     const conversation = activeConversation;
     if (!conversation) return;
     pendingReplies.set(conversation, (pendingReplies.get(conversation) || 0) + 1);
     appendOutgoingMessage(text);
+    applyConversationFilters();
     addTypingIndicator(conversation);
     autoScroll();
     messageInput.value = "";
@@ -366,16 +332,12 @@ function handleFiles(files) {
         preview.className = "file-preview";
         preview.innerHTML = `
             <div class="file-left">
-                <div class="file-icon ${file.type.startsWith("image") ? "image" : "doc"}">
-                    <i class="fa-solid ${file.type.startsWith("image") ? "fa-image" : "fa-file"}"></i>
-                </div>
                 <div class="file-info">
                     <div class="file-name"></div>
                     <div class="file-size">${formatFileSize(file.size)}</div>
-                    <div class="upload-progress"><span></span></div>
                 </div>
             </div>
-            <button class="remove-file" type="button"><i class="fa-solid fa-xmark"></i></button>
+            <button class="remove-file" type="button">Remove</button>
         `;
 
         preview.querySelector(".file-name").textContent = file.name;
@@ -383,18 +345,21 @@ function handleFiles(files) {
         preview.querySelector(".remove-file").addEventListener("click", () => preview.remove());
         container.appendChild(preview);
 
-        requestAnimationFrame(() => {
-            preview.querySelector(".upload-progress span").style.width = "100%";
-        });
     });
 
-    showToast(`${files.length} file${files.length === 1 ? "" : "s"} attached.`);
+    showToast(`${files.length} file${files.length === 1 ? "" : "s"} previewed. No uploads.`);
 }
 
 const fileUploader = createUploadInput();
 
 conversations.forEach((conversation) => {
     conversation.addEventListener("click", () => selectConversation(conversation));
+    conversation.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            if (!e.repeat) conversation.click();
+        }
+    });
 });
 
 searchInput?.addEventListener("input", applyConversationFilters);
@@ -425,21 +390,9 @@ aiReplyBtn?.addEventListener("click", () => {
     messageInput.focus();
 });
 
-refreshBtn?.addEventListener("click", () => {
-    const original = refreshBtn.innerHTML;
-    refreshBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Refreshing';
-    refreshBtn.disabled = true;
-
-    setTimeout(() => {
-        refreshBtn.innerHTML = original;
-        refreshBtn.disabled = false;
-        showToast("Inbox refreshed successfully.");
-    }, 800);
-});
-
 emojiButton?.addEventListener("click", (event) => {
     event.stopPropagation();
-    emojiPicker?.classList.toggle("show");
+    emojiButton.setAttribute("aria-expanded", String(emojiPicker.classList.toggle("show")));
 });
 
 emojiTabs.forEach((tab) => {
@@ -457,38 +410,24 @@ document.addEventListener("click", (event) => {
     if (!emojiPicker || !emojiButton) return;
     if (!emojiPicker.contains(event.target) && !emojiButton.contains(event.target)) {
         emojiPicker.classList.remove("show");
+        emojiButton.setAttribute("aria-expanded","false");
     }
 });
 
-attachButton?.addEventListener("click", () => fileUploader.click());
+attachButton?.addEventListener("click", () => { fileUploader.accept = ""; fileUploader.click(); });
 imageButton?.addEventListener("click", () => {
     fileUploader.accept = "image/*";
     fileUploader.click();
-    setTimeout(() => {
-        fileUploader.accept = "";
-    }, 0);
 });
 
-logoutBtn?.addEventListener("click", async () => {
-    if (!window.confirm("Do you want to log out?")) return;
-    await signOut(auth);
-    window.location.href = "login.html";
-});
-
-onAuthStateChanged(auth, (user) => {
-    if (!user) {
-        window.location.href = "login.html";
-    }
-});
-
-if (activeConversation) {
-    activeConversation.querySelector(".badge.unread")?.remove();
-    updateChatHeader(activeConversation);
-    renderConversationMessages(activeConversation);
-}
-
+if (activeConversation) selectConversation(activeConversation);
+applyConversationFilters();
 renderEmojis();
-
-window.addEventListener("load", () => {
-    setTimeout(() => showToast("Welcome to AI TITANS SOCIAL Inbox."), 500);
+addEventListener("workspace-ready", autoScroll);
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && emojiPicker.classList.contains("show")) {
+        emojiPicker.classList.remove("show");
+        emojiButton.setAttribute("aria-expanded", "false");
+        emojiButton.focus();
+    }
 });

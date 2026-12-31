@@ -1,241 +1,184 @@
-import { auth } from "../firebase/firebase.js";
+import { user, demo, read, write, route, download, status } from "./session.js";
+import { platforms } from "./planner.js";
 
-import {
-    onAuthStateChanged,
-    signOut
-} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+const $ = id => document.getElementById(id);
+const output = $("output");
+const generate = $("generateBtn");
+const controls = ["platform", "tone", "length", "topic", "emoji", "hashtags"];
+let pending;
+let lastSaved;
+let dirty = false;
 
-const platform = document.getElementById("platform");
-const topic = document.getElementById("topic");
-const tone = document.getElementById("tone");
-const length = document.getElementById("length");
-const emoji = document.getElementById("emoji");
-const hashtags = document.getElementById("hashtags");
-const output = document.getElementById("output");
-const generateBtn = document.getElementById("generateBtn");
-const copyBtn = document.getElementById("copyBtn");
-const downloadBtn = document.getElementById("downloadBtn");
-const saveBtn = document.getElementById("saveBtn");
-const logoutBtn = document.getElementById("logoutBtn");
-
-const draftKey = "aiTitansSocialDraft";
-
-function buildFallbackPost(topicValue) {
-    const platformValue = platform.value;
-    const toneValue = tone.value.toLowerCase();
-    const lengthValue = length.value.toLowerCase();
-    const emojiText = emoji.checked ? " 🚀" : "";
-    const hashtagText = hashtags.checked
-        ? `\n\n#${topicValue.replace(/[^a-z0-9]+/gi, "").slice(0, 28) || "AITitans"} #SocialMedia #AI`
-        : "";
-
-    const openers = {
-        professional: `Here is a practical update on ${topicValue}.`,
-        friendly: `Let's talk about ${topicValue}.`,
-        motivational: `${topicValue} is a reminder that progress compounds when you stay consistent.`,
-        funny: `${topicValue} sounds simple until your content calendar asks for five versions by lunch.`,
-        educational: `Quick breakdown: ${topicValue} can become stronger content when it is clear, useful, and audience-first.`
-    };
-
-    const platformAdvice = {
-        LinkedIn: "Focus on the problem, share a clear insight, and end with a thoughtful question.",
-        Instagram: "Keep the hook visual, make the caption skimmable, and invite people to save or share it.",
-        Facebook: "Use a conversational angle and make the next action easy for your audience.",
-        X: "Lead with the sharpest idea, keep every word useful, and make it repost-worthy.",
-        Threads: "Write it like a real conversation and keep the momentum easy to reply to."
-    };
-
-    const body = [
-        openers[toneValue] || openers.professional,
-        platformAdvice[platformValue] || platformAdvice.LinkedIn
-    ];
-
-    if (lengthValue !== "short") {
-        body.push("The best posts do not just describe a feature. They show why it matters, how it helps, and what someone can do next.");
+function snapshot() {
+    const draft = {content: output.value};
+    for (const id of controls) {
+        const control = $(id);
+        draft[id] = control.type === "checkbox" ? control.checked : control.value;
     }
-
-    if (lengthValue === "long") {
-        body.push("Start with one specific pain point, add a concrete example, then close with a call to action that feels natural instead of forced.");
-    }
-
-    return `${body.join("\n\n")}${emojiText}${hashtagText}`;
+    return draft;
 }
 
-onAuthStateChanged(auth, (user) => {
-    if (!user) {
-        window.location.href = "login.html";
-    }
-});
-
-let pendingGeneration;
-function cancelGeneration() {
-    if (!pendingGeneration) return;
-    pendingGeneration.abort();
-    pendingGeneration = null;
-    generateBtn.disabled = false;
-    generateBtn.textContent = "Generate Content";
+function count() {
+    const n = output.value.length;
+    $("counter").textContent = n.toLocaleString() + (n === 1 ? " character" : " characters");
+    if (n > 3000) $("counter").textContent += " · Over planner limit";
 }
 
-for (const control of [topic, platform, tone, length, emoji, hashtags, output]) {
-    control.addEventListener("input", cancelGeneration);
-}
-
-generateBtn.addEventListener("click", async () => {
-    const topicValue = topic.value.trim();
-
-    if (!topicValue) {
-        alert("Please enter a topic first.");
-        topic.focus();
-        return;
-    }
-
-    generateBtn.disabled = true;
-    generateBtn.textContent = "Generating...";
-    const controller = new AbortController();
-    pendingGeneration = controller;
-    const timeout = setTimeout(() => controller.abort(), 30000);
-    const original = output.value;
-    const fallback = buildFallbackPost(topicValue);
-
-    const prompt = `Generate a ${length.value.toLowerCase()}, ${tone.value.toLowerCase()} social media post.
-
-Platform: ${platform.value}
-Topic: ${topicValue}
-Include emojis: ${emoji.checked ? "Yes" : "No"}
-Include hashtags: ${hashtags.checked ? "Yes" : "No"}`;
-
+function restore() {
     try {
-        const response = await fetch("/api/generate", {
-            method: "POST",
-            signal: controller.signal,
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ prompt })
-        });
+        const preferred = read("platform", "LinkedIn");
+        if (platforms.includes(preferred)) $("platform").value = preferred;
+        lastSaved = read("draft", null);
+        if (!lastSaved) return;
+        if (typeof lastSaved.content !== "string") throw new Error();
+        output.value = lastSaved.content;
+        for (const id of controls) {
+            const control = $(id);
+            const value = lastSaved[id];
+            if (control.type === "checkbox") control.checked = value === true;
+            else if (typeof value === "string" && (!control.options ||
+                Array.from(control.options).some(o => o.value === value))) control.value = value;
+        }
+        status("Restored your saved draft.");
+    } catch {
+        status("Could not open the draft. Download your work before leaving.", true);
+    }
+}
 
-        const data = await response.json();
+function save() {
+    const draft = snapshot();
+    if (!draft.content.trim()) {
+        status("Write a caption before saving.", true);
+        return false;
+    }
+    try {
+        const stored = read("draft", null);
+        if (JSON.stringify(stored) !== JSON.stringify(lastSaved) &&
+            !confirm("Another tab changed your draft. Replace its changes?")) return false;
+        write("draft", draft);
+        lastSaved = draft;
+        dirty = false;
+        status("Draft saved in this browser.");
+        return true;
+    } catch {
+        status("Could not save. Check browser storage or download a copy.", true);
+        return false;
+    }
+}
 
-        if (pendingGeneration !== controller || output.value !== original) return;
-        if (!response.ok) {
-            console.warn("AI service returned an error:", data.error || data);
-            output.value = fallback;
+function template(draft) {
+    const topic = draft.topic.trim();
+    const intro = {
+        Friendly: "Let’s talk about " + topic + ".",
+        Professional: "A quick update on " + topic + ".",
+        Motivational: "One small step today can change how we approach " + topic + ".",
+        Educational: "A quick guide to " + topic + ".",
+        Funny: "My to-do list called. Apparently it’s time for " + topic + "."
+    };
+    const closing = {
+        LinkedIn: "What has worked for your team?",
+        Instagram: "Save this for later and share your take below.",
+        Facebook: "What would you add to the list?",
+        X: "What’s your take?",
+        Threads: "I’d love to hear your side of the story."
+    };
+    const parts = [intro[draft.tone] + (draft.emoji ? " ✨" : "")];
+    if (draft.length !== "Short") parts.push("The best place to start is with one small experiment. Pick a goal and note what changes.");
+    if (draft.length === "Long") parts.push("Try it for a week. Compare the result with your starting point, then share one thing you would do differently.");
+    parts.push(closing[draft.platform]);
+    if (draft.hashtags) parts.push("#" + (topic.replace(/[^\p{Letter}\p{Number}]/gu,"").slice(0,35) || "Ideas"));
+    return parts.join("\n\n");
+}
+
+const label = demo ? "Create sample caption" : "Generate content";
+generate.textContent = label;
+if (demo) $("generationNote").textContent = "Guest mode uses a local template. Sign in for AI generation.";
+function stop() {
+    pending?.abort();
+    pending = null;
+    generate.disabled = false;
+    generate.textContent = label;
+}
+
+for (const id of [...controls, "output"]) {
+    $(id).oninput = () => {
+        stop();
+        dirty = true;
+        count();
+        status("Unsaved changes");
+    };
+}
+
+$("create").onsubmit = async e => {
+    e.preventDefault();
+    const draft = snapshot();
+    if (!draft.topic.trim()) return status("Enter a topic.", true);
+    if (pending || (output.value.trim() && !confirm("Replace the text in the editor?"))) return;
+    const controller = new AbortController();
+    pending = controller;
+    generate.disabled = true;
+    generate.textContent = "Generating…";
+    const timer = setTimeout(() => controller.abort(), 25000);
+    try {
+        if (!demo) {
+            const token = await user.getIdToken();
+            const prompt = `Write a ${draft.length}, ${draft.tone} ${draft.platform} post about ${draft.topic}.
+Use emoji: ${draft.emoji}. Include hashtags: ${draft.hashtags}. Return only the post.`;
+            const response = await fetch("/api/generate", {
+                method: "POST", signal: controller.signal,
+                headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+                body: JSON.stringify({prompt})
+            });
+            if (!response.ok) throw new Error();
+            const {result} = await response.json();
+            if (typeof result !== "string" || !result.trim()) throw new Error();
+            if (pending !== controller) return;
+            output.value = result.trim();
+            status("Generated with AI. Edit and save your draft.");
+        } else {
+            output.value = template(draft);
+            status("Created with a local template.");
+        }
+    } catch {
+        if (pending !== controller) return;
+        if (draft.content.trim()) {
+            status("AI unavailable. Kept your original text.", true);
             return;
         }
-
-        output.value = typeof data.result === "string" && data.result.trim() ? data.result : fallback;
-    } catch (error) {
-        if (pendingGeneration !== controller) return;
-        console.error("Content generation failed:", error);
-        if (output.value === original) output.value = fallback;
+        output.value = template(draft);
+        status("AI unavailable. This is a local template.", true);
     } finally {
-        clearTimeout(timeout);
-        if (pendingGeneration === controller) {
-            pendingGeneration = null;
-            generateBtn.disabled = false;
-            generateBtn.textContent = "Generate Content";
-        }
+        clearTimeout(timer);
+        if (pending === controller) stop();
     }
-});
+    dirty = true;
+    count();
+};
 
-copyBtn.addEventListener("click", async () => {
-    if (!output.value.trim()) {
-        alert("Generate or enter content before copying.");
-        return;
-    }
-
+$("saveBtn").onclick = save;
+$("plan").onclick = () => {
+    if (output.value.length > 3000) return status("Shorten your post to 3,000 characters before scheduling.", true);
+    if (save()) location.assign(route("scheduler.html?draft=1"));
+};
+$("copyBtn").onclick = async () => {
+    if (!output.value.trim()) return status("Enter text first.", true);
     try {
         await navigator.clipboard.writeText(output.value);
-        copyBtn.textContent = "Copied!";
-        setTimeout(() => {
-            copyBtn.textContent = "Copy";
-        }, 1500);
-    } catch (error) {
-        console.error("Copy failed:", error);
-        alert("Copy failed. Please select the content and copy it manually.");
-    }
-});
-
-downloadBtn.addEventListener("click", () => {
-    if (!output.value.trim()) {
-        alert("Generate or enter content before downloading.");
-        return;
-    }
-
-    const blob = new Blob([output.value], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "ai-titans-social-post.txt";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-});
-
-saveBtn.addEventListener("click", () => {
-    if (!output.value.trim()) {
-        alert("Generate or enter content before saving a draft.");
-        return;
-    }
-
-    try {
-        localStorage.setItem(draftKey, JSON.stringify({
-            platform: platform.value,
-            topic: topic.value,
-            tone: tone.value,
-            length: length.value,
-            emoji: emoji.checked,
-            hashtags: hashtags.checked,
-            content: output.value,
-            savedAt: new Date().toISOString()
-        }));
+        status("Caption copied.");
     } catch {
-        alert("Draft not saved. Check browser storage or download your post instead.");
-        return;
+        output.select();
+        status("Clipboard unavailable. Copy the selected text manually.", true);
     }
-
-    saveBtn.textContent = "Saved!";
-    setTimeout(() => {
-        saveBtn.textContent = "Save Draft";
-    }, 1500);
-});
-
-function loadDraft() {
-    try {
-        const storedDraft = localStorage.getItem(draftKey);
-        if (!storedDraft) return;
-        const draft = JSON.parse(storedDraft);
-        if (!draft || typeof draft !== "object" || Array.isArray(draft)) return;
-        for (const select of [platform, tone, length]) {
-            const value = draft[select.id];
-            if (Array.from(select.options).some(option => option.value === value)) {
-                select.value = value;
-            }
-        }
-        if (typeof draft.topic === "string") topic.value = draft.topic;
-        if (typeof draft.content === "string") output.value = draft.content;
-        if (typeof draft.emoji === "boolean") emoji.checked = draft.emoji;
-        if (typeof draft.hashtags === "boolean") hashtags.checked = draft.hashtags;
-    } catch (error) {
-        console.error("Draft could not be loaded:", error);
-        // Keep the existing draft intact if storage is unavailable.
-    }
-}
-
-loadDraft();
-
-logoutBtn.addEventListener("click", async () => {
-    const confirmed = window.confirm("Do you want to log out?");
-
-    if (!confirmed) return;
-
-    try {
-        await signOut(auth);
-        window.location.href = "login.html";
-    } catch (error) {
-        console.error("Logout failed:", error);
-        alert("Could not log out. Please try again.");
+};
+$("downloadBtn").onclick = () => {
+    if (!output.value.trim()) return status("Enter text first.", true);
+    download("caption.txt", output.value, "text/plain;charset=utf-8");
+};
+window.addEventListener("beforeunload", e => {
+    if (dirty && output.value.trim()) {
+        e.preventDefault();
+        e.returnValue = true;
     }
 });
+restore();
+count();

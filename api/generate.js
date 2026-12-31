@@ -1,127 +1,76 @@
-const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const MAX_REQUESTS_PER_WINDOW = 10;
-const requestLog = new Map();
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
-function getClientIp(req) {
-    const forwardedFor = req.headers["x-forwarded-for"];
+const project = "ai-titans-social";
+const keys = createRemoteJWKSet(new URL(
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
+));
+const requests = new Map();
+const minute = 60000;
 
-    if (typeof forwardedFor === "string") {
-        return forwardedFor.split(",")[0].trim();
+function limited(uid) {
+    const now = Date.now();
+    for (const [id, entry] of requests) {
+        if (entry.until <= now) requests.delete(id);
     }
-
-    return req.socket?.remoteAddress || "unknown";
+    const entry = requests.get(uid) || { count: 0, until: now + minute };
+    requests.set(uid, entry);
+    return ++entry.count > 10;
 }
 
-function isRateLimited(req) {
-    const clientIp = getClientIp(req);
-    const now = Date.now();
-    const recentRequests = (requestLog.get(clientIp) || []).filter(
-        (timestamp) => now - timestamp < RATE_LIMIT_WINDOW_MS
-    );
-
-    if (recentRequests.length >= MAX_REQUESTS_PER_WINDOW) {
-        return true;
-    }
-
-    recentRequests.push(now);
-    requestLog.set(clientIp, recentRequests);
-    return false;
+async function identity(header) {
+    const token = /^Bearer ([^\s]+)$/i.exec(header || "")?.[1];
+    if (!token) return null;
+    const {payload} = await jwtVerify(token, keys, {
+        issuer: "https://securetoken.google.com/" + project,
+        audience: project,
+        algorithms: ["RS256"],
+        requiredClaims: ["sub", "iat", "exp", "auth_time"]
+    });
+    if (payload.email_verified !== true || typeof payload.sub !== "string" ||
+        !payload.sub || payload.sub.length > 128 || payload.iat > Date.now()/1000 ||
+        payload.auth_time > Date.now()/1000) return null;
+    return payload.sub;
 }
 
 export default async function handler(req, res) {
-
+    res.setHeader("Cache-Control", "no-store");
     if (req.method !== "POST") {
-        return res.status(405).json({
-            error: "Method Not Allowed"
-        });
+        res.setHeader("Allow", "POST");
+        return res.status(405).json({error: "POST required"});
     }
-
-    if (isRateLimited(req)) {
+    const prompt = req.body?.prompt;
+    if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 4000) {
+        return res.status(400).json({error: "Enter a prompt of up to 4,000 characters."});
+    }
+    const uid = await identity(req.headers.authorization).catch(() => null);
+    if (!uid) return res.status(401).json({error: "Sign in with a verified email."});
+    if (limited(uid)) {
         res.setHeader("Retry-After", "60");
-        return res.status(429).json({
-            error: "Too many requests. Please wait a minute and try again."
-        });
+        return res.status(429).json({error: "Try again in one minute."});
     }
-
+    if (!process.env.GROQ_API_KEY) return res.status(503).json({error: "Generation unavailable."});
     try {
-
-        const { prompt } = req.body;
-
-        if (typeof prompt !== "string" || !prompt.trim()) {
-            return res.status(400).json({
-                error: "Prompt is required"
-            });
-        }
-
-        if (prompt.length > 4000) {
-            return res.status(400).json({
-                error: "Prompt is too long. Please keep it under 4,000 characters."
-            });
-        }
-
-        const apiKey = process.env.GROQ_API_KEY;
-
-        if (!apiKey) {
-            return res.status(500).json({
-                error: "GROQ_API_KEY not found. Add your Groq API key and restart the server."
-            });
-        }
-
-        const response = await fetch(
-            "https://api.groq.com/openai/v1/chat/completions",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${apiKey}`
-                },
-                body: JSON.stringify({
-                    model: "llama-3.3-70b-versatile",
-                    messages: [
-                        {
-                            role: "system",
-                            content: "You write high-quality social media posts. Follow the user's requested platform, tone, length, emoji, and hashtag preferences."
-                        },
-                        {
-                            role: "user",
-                            content: prompt
-                        }
-                    ],
-                    max_tokens: 500,
-                    temperature: 0.8
-                })
-            }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            const message =
-                data?.error?.message ||
-                data?.error ||
-                "The AI provider could not generate content. Please try again.";
-
-            console.error("AI provider API error:", data);
-
-            return res.status(response.status).json({
-                error: typeof message === "string" ? message : "AI provider request failed."
-            });
-        }
-
-        return res.status(200).json({
-            result:
-                data.choices?.[0]?.message?.content ||
-                "No response."
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            signal: AbortSignal.timeout(18000),
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + process.env.GROQ_API_KEY
+            },
+            body: JSON.stringify({
+                model: "llama-3.3-70b-versatile",
+                messages: [
+                    {role: "system", content: "Write a social post in the requested platform, tone and length."},
+                    {role: "user", content: prompt}
+                ],
+                max_tokens: 500, temperature: 0.8
+            })
         });
-
-    } catch (err) {
-
-        console.error(err);
-
-        return res.status(500).json({
-            error: err.message
-        });
-
+        if (!response.ok) throw new Error();
+        const result = (await response.json()).choices?.[0]?.message?.content;
+        if (typeof result !== "string" || !result.trim()) throw new Error();
+        return res.status(200).json({result});
+    } catch {
+        return res.status(502).json({error: "Generation unavailable. Try again later."});
     }
-
 }

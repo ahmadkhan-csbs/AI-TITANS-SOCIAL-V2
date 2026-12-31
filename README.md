@@ -1,29 +1,59 @@
 # AI Titans Social
 
-Draft social posts, plan a publishing schedule and explore sample analytics. The dashboard uses Firebase for authentication and a server-side endpoint for text generation.
+Write a caption, choose a platform and plan a time to post. See the next seven days on your dashboard and take the schedule with you as a calendar file.
 
-[Open the demo](https://ai-titans-social-v2.vercel.app/)
+**[Try the guest workspace](https://ai-titans-social-v2.vercel.app/dashboard.html?demo=1)** · [Home](https://ai-titans-social-v2.vercel.app/) · [Sign in](https://ai-titans-social-v2.vercel.app/login.html)
 
-[![AI Titans Social V2 landing page with login and signup controls](docs/preview.jpg)](https://ai-titans-social-v2.vercel.app/)
+[![AI Titans Social home page with a five-platform calendar preview](docs/preview.jpg)](https://ai-titans-social-v2.vercel.app/)
 
-## Try the workflow
+## Try it in a minute
 
-1. Sign in with email or Google and open **AI Content**.
-2. Choose a platform, topic, tone and length. Edit the result and save a draft or download a text file.
-3. Open **Scheduler** and choose a future date and time.
+1. Open **AI Content** and enter a topic. Guests use a local template. Verified users can generate text with Groq when the server is configured.
+2. Edit the caption. Select **Schedule** to save your current draft and bring it into the planner.
+3. Pick a future date and time in your device’s time zone. Add the plan and check **Dashboard**.
+4. Use **Scheduler** to find, edit, remove or reschedule posts. **Download visible plans** exports the filtered results as private 15-minute calendar events. The file contains your captions. Import it into a trusted calendar and configure reminders there.
 
-Drafts and schedules are stored in the browser and may be visible to others using the same browser profile. The scheduler does not publish to social networks. The inbox and analytics use demonstration data.
+You publish posts manually. The inbox is a practice area with scripted replies and local file-name previews. Reloading resets the conversation. Analytics uses sample data and supports filtered CSV and print/PDF reports. Prices are illustrative. There is no billing or social network connection.
 
-## Local development
+## Storage and privacy
 
-Use Node.js and the Vercel CLI. Configure your own Firebase project in [firebase/firebase.js](firebase/firebase.js), enable the sign-in providers and authorize your development domain. For Groq generation, set `GROQ_API_KEY` in an untracked `.env.local` file.
+The guest workspace is shared by people using the same browser profile. Signed-in data uses a separate namespace for each Firebase user ID. Each workspace holds one saved draft, a plan list and local preferences. Signing out leaves local data on the device. Browser storage is not encrypted account storage. Avoid sensitive content on shared devices.
+
+The previous version used unscoped keys such as `aiTitansSocialDraft` and `aiTitansSocialScheduledPosts`. Those records remain untouched. The application cannot establish who created them, so it does not import them automatically. If you own the old records, use your browser’s local storage inspector to recover your text before clearing site data.
+
+Account name and email come from Firebase Authentication. The local profile can store a bio and an optional HTTPS avatar URL. The browser requests that image directly from its host. Generation sends the topic and selected options to Groq through a server endpoint. It does not send the contents of your saved draft.
+
+## Run the local demo
+
+A static server is enough to explore the guest workspace.
 
 ```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the guest dashboard](http://127.0.0.1:8000/dashboard.html?demo=1).
+
+## Configure authentication and generation
+
+Use Node.js 22 or newer. To deploy your own copy, use your own Firebase web app configuration in [firebase/firebase.js](firebase/firebase.js) and the same project ID in [api/generate.js](api/generate.js). Enable email/password and Google sign-in, configure verification email templates and authorize the relevant development and production domains. Signups use Firebase Auth and no longer depend on a Firestore profile write.
+
+Set `GROQ_API_KEY` in an untracked `.env.local` or in Vercel’s server environment. Never embed the provider key in the frontend.
+
+```sh
+npm ci
 npx vercel dev
 ```
 
-Open the URL printed by the CLI. A static server can display the frontend, but it cannot run [the generation endpoint](api/generate.js). If generation fails, the editor uses a local template.
+The generation endpoint validates Firebase ID tokens against Google’s signing keys and requires verified email. The 10 requests per minute limit is per user per running server instance. Configure shared rate limits and provider spending caps before scaling. If generation fails, existing editor text is preserved. An empty editor gets a labelled local template.
 
-## Before deployment
+## Regression checks
 
-Verify Firebase ID tokens on the server, set usage limits and keep provider secrets out of client-side code. Real publishing requires platform OAuth and approved API access.
+```sh
+npm ci
+npm test
+python -m pip install playwright
+python -m playwright install chromium
+python -B -m unittest discover -s tests -v
+```
+
+Set `CHROMIUM_PATH` to use an existing Chromium executable. Browser tests stub Firebase and the generation request. They exercise account isolation, sign-in and registration failures, drafts, schedule conflicts, daylight saving time, downloads, preferences, the sample inbox and responsive navigation. No real user, email or paid generation is required.

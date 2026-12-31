@@ -1,368 +1,44 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Dashboard | AI TITANS SOCIAL</title>
-
-<link rel="stylesheet" href="css/dashboard.css">
-
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-<link rel="stylesheet"
-href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-
-    <link rel="stylesheet" href="css/workspace.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard · AI Titans Social</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/studio.css">
 </head>
-
-<body>
-
-<div class="dashboard">
-
-<!-- ================= SIDEBAR ================= -->
-
-<aside class="sidebar workspace">
-    <div class="logo"><h2>🚀 AI TITANS</h2></div>
-    <nav class="workspace-links" aria-label="Workspace">
-        <a href="dashboard.html" aria-current="page"><i class="fa-solid fa-house" aria-hidden="true"></i>Dashboard</a>
-        <a href="ai-content.html"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>AI Content</a>
-        <a href="scheduler.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>Scheduler</a>
-        <a href="analytics.html"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Analytics</a>
-        <a href="inbox.html"><i class="fa-solid fa-comments" aria-hidden="true"></i>Inbox</a>
-        <a href="settings.html"><i class="fa-solid fa-gear" aria-hidden="true"></i>Settings</a>
-        <button type="button" id="logoutBtn" class="logout-btn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Logout</button>
-    </nav>
-</aside>
-
-<!-- ================= MAIN ================= -->
-
-<main class="main-content">
-
-<!-- TOPBAR -->
-
-<header class="topbar">
-
-<div>
-
-<h1>Dashboard</h1>
-
-<p class="welcome-text">Welcome back 👋</p>
-<p class="user-email"></p>
-
-<p class="login-time"></p>
-
-</div>
-
-<div class="top-icons">
-
-<i class="fa-regular fa-bell"></i>
-
-<i class="fa-regular fa-envelope"></i>
-
-<div class="profile">
-
-<img src="https://i.pravatar.cc/100?img=12" alt="Profile">
-
-<span>Ahmad</span>
-
-</div>
-
-</div>
-
-</header>
-
-<!-- HERO -->
-
-<section class="hero-box">
-
-<div>
-
-<h2 class="hero-title">
-Welcome to AI TITANS SOCIAL 🚀
-</h2>
-
-<p>
-
-Manage LinkedIn, Instagram, Facebook, X and Threads
-from one AI powered dashboard.
-
-</p>
-
-<button>
-
-Start Creating
-
-</button>
-
-</div>
-
-</section>
-
-<!-- STATS -->
-
-<section class="stats">
-
-<div class="card">
-
-<div>
-
-<h3>Total Posts</h3>
-
-<h2>245</h2>
-
-</div>
-
-<i class="fa-solid fa-file-lines"></i>
-
-</div>
-
-<div class="card">
-
-<div>
-
-<h3>Followers</h3>
-
-<h2>18.4K</h2>
-
-</div>
-
-<i class="fa-solid fa-users"></i>
-
-</div>
-
-<div class="card">
-
-<div>
-
-<h3>Engagement</h3>
-
-<h2>92%</h2>
-
-</div>
-
-<i class="fa-solid fa-heart"></i>
-
-</div>
-
-<div class="card">
-
-<div>
-
-<h3>Scheduled</h3>
-
-<h2>36</h2>
-
-</div>
-
-<i class="fa-solid fa-calendar-check"></i>
-
-</div>
-
-</section>
-
-<!-- PART 2 STARTS HERE -->
-
-<section class="content-grid">
-
-
-
-    <!-- ================= LEFT COLUMN ================= -->
-
-<div class="left-column">
-
-    <!-- Growth Chart -->
-
-    <div class="panel">
-
-        <div class="panel-header">
-
-            <h3>Growth Analytics</h3>
-
-            <button>Last 30 Days</button>
-
-        </div>
-
-        <div class="chart-placeholder">
-
-            <div class="chart-bars">
-
-                <span style="height:90px;"></span>
-                <span style="height:130px;"></span>
-                <span style="height:70px;"></span>
-                <span style="height:150px;"></span>
-                <span style="height:110px;"></span>
-                <span style="height:170px;"></span>
-                <span style="height:140px;"></span>
-
+<body data-page="dashboard">
+    <p id="loading" role="status">Opening workspace… <a href="index.html">Home</a></p>
+    <div id="workspace" hidden>
+        <a href="#main" class="skip">Skip to content</a>
+        <aside id="sidebar"></aside>
+        <main id="main">
+            <header class="line top"><span id="mode"></span><a id="signIn" hidden href="login.html">Sign in →</a></header>
+            <h1>Dashboard</h1>
+            <p class="sub">Your drafts and planned posts on this device.</p>
+            <div id="status" role="status"></div>
+
+            <section class="feature line">
+                <div><span class="eyebrow" id="calendarDate"></span><h2 id="greet"></h2></div>
+                <a class="primary" href="ai-content.html">+ Create post</a>
+            </section>
+            <section class="metrics" aria-label="Schedule overview">
+                <a href="scheduler.html">Upcoming<strong id="total"></strong></a>
+                <a href="scheduler.html">Later today<strong id="today"></strong></a>
+                <a href="scheduler.html?view=past">Past plans<strong id="past"></strong></a>
+            </section>
+            <div class="columns">
+                <section class="panel">
+                    <div class="line"><h2>Next 7 days</h2><a href="scheduler.html">Schedule →</a></div>
+                    <div id="week"></div>
+                    <h3>Up next</h3><div id="next"></div>
+                </section>
+                <section class="panel"><h2>Latest draft</h2><p id="draft"></p>
+                    <a href="ai-content.html" id="editDraft">Open editor →</a>
+                </section>
             </div>
-
-        </div>
-
+        </main>
     </div>
-
-    <!-- Recent Activity -->
-
-    <div class="panel">
-
-        <div class="panel-header">
-
-            <h3>Recent Activity</h3>
-
-        </div>
-
-        <div class="activity">
-
-            <div class="activity-item">
-
-                <i class="fa-brands fa-linkedin"></i>
-
-                <div>
-
-                    <h4>LinkedIn Post Published</h4>
-
-                    <p>2 Minutes Ago</p>
-
-                </div>
-
-            </div>
-
-            <div class="activity-item">
-
-                <i class="fa-brands fa-instagram"></i>
-
-                <div>
-
-                    <h4>Instagram Reel Scheduled</h4>
-
-                    <p>15 Minutes Ago</p>
-
-                </div>
-
-            </div>
-
-            <div class="activity-item">
-
-                <i class="fa-brands fa-x-twitter"></i>
-
-                <div>
-
-                    <h4>X Post Generated with AI</h4>
-
-                    <p>1 Hour Ago</p>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
-<!-- ================= RIGHT COLUMN ================= -->
-
-<div class="right-column">
-
-    <!-- Calendar -->
-
-    <div class="panel">
-
-        <div class="panel-header">
-
-            <h3>Publishing Calendar</h3>
-
-        </div>
-
-        <div class="calendar-box">
-
-            <h2>24</h2>
-
-            <p>July 2026</p>
-
-            <span>5 Posts Scheduled Today</span>
-
-        </div>
-
-    </div>
-
-    <!-- Platforms -->
-
-    <div class="panel">
-
-        <div class="panel-header">
-
-            <h3>Connected Platforms</h3>
-
-        </div>
-
-        <div class="platform">
-
-            <i class="fa-brands fa-linkedin"></i>
-
-            <span>LinkedIn</span>
-
-            <strong>Connected</strong>
-
-        </div>
-
-        <div class="platform">
-
-            <i class="fa-brands fa-instagram"></i>
-
-            <span>Instagram</span>
-
-            <strong>Connected</strong>
-
-        </div>
-
-        <div class="platform">
-
-            <i class="fa-brands fa-facebook"></i>
-
-            <span>Facebook</span>
-
-            <strong>Connected</strong>
-
-        </div>
-
-        <div class="platform">
-
-            <i class="fa-brands fa-x-twitter"></i>
-
-            <span>X</span>
-
-            <strong>Connected</strong>
-
-        </div>
-
-        <div class="platform">
-
-            <i class="fa-brands fa-threads"></i>
-
-            <span>Threads</span>
-
-            <strong>Connected</strong>
-
-        </div>
-
-    </div>
-
-</div>
-
-</section>
-
-</main>
-
-</div>
-
-<script type="module" src="js/dashboard.js"></script>
-
-
-
+    <script type="module" src="js/workspace.js"></script>
 </body>
-
 </html>
