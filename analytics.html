@@ -15,7 +15,20 @@
         <main id="main">
             <header class="line top"><span id="mode"></span><a id="signIn" hidden href="login.html">Sign in →</a></header>
             <h1>Analytics</h1>
-            <p class="sub">Sample report for the last 30 days. These numbers are illustrative.</p>
+            <p class="sub">Your workspace · Updates when plans or drafts change in this browser.</p>
+            <section class="metrics" aria-label="Live workspace activity" aria-live="polite">
+                <div>Drafts<strong id="draftTotal">—</strong></div>
+                <div>Upcoming<strong id="planTotal">—</strong></div>
+                <div>Past plans<strong id="elapsedTotal">—</strong></div>
+            </section>
+            <section class="panel stack">
+                <h2>Upcoming by platform</h2>
+                <div id="mix"></div>
+                <small>Past plans show elapsed times. They do not confirm publication.</small>
+            </section>
+            <details id="sampleReport">
+            <summary>Explore a sample performance report</summary>
+            <p class="sub">Illustrative data for 30 days. Exports below contain sample metrics only.</p>
             <div id="status" role="status"></div>
 
             <div class="line"><select id="filter" aria-label="Filter platforms"><option value="">All platforms</option><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>X</option><option>Threads</option></select>
@@ -31,6 +44,7 @@
                 <table><thead><tr><th>Platform</th><th>Followers</th><th>Reach</th><th>Posts</th><th>Engagement</th></tr></thead>
                 <tbody id="rows"></tbody></table>
             </div></section>
+            </details>
         </main>
     </div>
     <script type="module" src="js/workspace.js"></script>

@@ -236,3 +236,15 @@ summary { cursor: pointer; color: var(--mint); }
 }
 #exitDemo::backdrop { background: #050912c9; }
 .site.guide { max-width: 760px; padding-block: 40px; }
+
+#postPreview { margin: 14px 0; padding: 16px; border: 1px solid var(--edge); border-radius: 16px; background: var(--bg); }
+#previewMark { display: grid; place-items: center; background: var(--ink); color: var(--bg); font-size: 1.2rem; font-weight: 750; width: 34px; height: 34px; border-radius: 50%; }
+[data-platform=LinkedIn] #previewMark, [data-platform=Facebook] #previewMark { background: #166ac6; color: white; }
+[data-platform=LinkedIn] #previewMark { border-radius: 5px; }
+[data-platform=Instagram] #previewMark { background: linear-gradient(135deg,#ffad55,#e34aa7); }
+#mediaSlot { background: var(--panel); color: var(--muted); padding: 32px 8px; text-align: center; border: 1px dashed var(--edge); border-radius: 8px; margin-top: 14px; }
+#networkActions { display: block; padding-top: 12px; border-top: 1px solid var(--edge); }
+.mixLine { display: grid; grid-template-columns: 6em minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 5px 0; }
+.mixLine progress { width: 100%; accent-color: var(--mint); }
+#sampleReport { margin-top: 28px; }
+#sampleReport summary { font-size: 1.15rem; font-weight: 600; }
