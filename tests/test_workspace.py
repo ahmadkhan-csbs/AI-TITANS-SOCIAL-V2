@@ -401,6 +401,47 @@ class Workspace(unittest.TestCase):
         self.open("ai-content")
         expect(self.loc("#platform")).to_have_value("Facebook")
 
+    def test_manual_cloud_sync(self):
+        remote = {"revision": None, "record": None}
+        calls = []
+
+        def api(route):
+            data = route.request.post_data_json
+            calls.append((data["action"], route.request.headers.get("authorization")))
+            if data["action"] in ("push", "erase"):
+                if data["revision"] != remote["revision"]:
+                    return route.fulfill(status=409, json={"error": "Cloud copy changed"})
+                remote.update(record=data.get("record"), revision=str(len(calls)), updatedAt="2030-01-01T00:00:00Z")
+            route.fulfill(json=remote)
+
+        self.p.route("**/api/cloud", api)
+        self.open("settings")
+        expect(self.loc("#cloudPanel")).to_be_hidden()
+        self.open("settings", False)
+        self.p.set_viewport_size({"width":390,"height":844})
+        self.assertEqual(calls, [])
+        self.p.evaluate("""localStorage.setItem('titans:user:a:draft', JSON.stringify([{content:'Draft one'}]))""")
+        click = lambda action: self.loc('[data-action="' + action + '"]').click()
+        click("check")
+        click("upload")
+        expect(self.loc("#cloudResult")).to_contain_text("Uploaded")
+        self.assertEqual(calls[-1], ("push","Bearer mock"))
+        self.p.evaluate("localStorage.clear()")
+        self.p.reload()
+        click("check")
+        click("restore")
+        expect(self.loc("#cloudResult")).to_contain_text("Restored")
+        self.assertIn("Draft one",self.p.evaluate("localStorage.getItem('titans:user:a:draft')"))
+        remote["revision"] = "newer"
+        click("upload")
+        expect(self.loc("#cloudResult")).to_contain_text("Cloud copy changed")
+        expect(self.loc('[data-action="upload"]')).to_be_disabled()
+        click("check")
+        click("erase")
+        expect(self.loc("#cloudResult")).to_contain_text("deleted")
+        self.assertIsNone(remote["record"])
+        self.assertEqual(self.p.evaluate("document.documentElement.scrollWidth"),390)
+
     def test_navigation_at_three_widths(self):
         for width in (320,768,1280):
             self.p.set_viewport_size({"width":width,"height":800})
