@@ -5,22 +5,6 @@ import {
   signOut
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 
-// ================= Sidebar Active =================
-
-const menuItems = document.querySelectorAll(".menu li");
-
-menuItems.forEach((item) => {
-
-    item.addEventListener("click", () => {
-
-        menuItems.forEach(i => i.classList.remove("active"));
-
-        item.classList.add("active");
-
-    });
-
-});
-
 // ================= Hero Button =================
 
 const heroButton = document.querySelector(".hero-box button");
@@ -58,10 +42,6 @@ function enableAction(element, label, role = "button") {
   });
 }
 
-menuItems.forEach(item => {
-  if (item.hasAttribute("onclick")) enableAction(item, null, "link");
-});
-enableAction(document.getElementById("logoutBtn"), "Log out");
 enableAction(bell, "Notifications");
 enableAction(mail, "Open inbox", "link");
 
