@@ -32,6 +32,7 @@
     <link rel="stylesheet"
           href="css/inbox.css">
 
+    <link rel="stylesheet" href="css/workspace.css">
 </head>
 
 <body>
@@ -42,78 +43,18 @@
             SIDEBAR
     ========================== -->
 
-    <aside class="sidebar">
-
-        <div class="logo">
-
-            <i class="fa-solid fa-rocket"></i>
-
-            <span>AI TITANS</span>
-
-        </div>
-
-        <nav>
-
-            <a href="dashboard.html">
-
-                <i class="fa-solid fa-house"></i>
-
-                Dashboard
-
-            </a>
-
-            <a href="ai-content.html">
-
-                <i class="fa-solid fa-wand-magic-sparkles"></i>
-
-                AI Content
-
-            </a>
-
-            <a href="scheduler.html">
-
-                <i class="fa-solid fa-calendar-days"></i>
-
-                Scheduler
-
-            </a>
-
-            <a href="analytics.html">
-
-                <i class="fa-solid fa-chart-line"></i>
-
-                Analytics
-
-            </a>
-
-            <a href="inbox.html"
-               class="active">
-
-                <i class="fa-solid fa-comments"></i>
-
-                Inbox
-
-            </a>
-
-            <a href="settings.html">
-
-                <i class="fa-solid fa-gear"></i>
-
-                Settings
-
-            </a>
-
-        </nav>
-
-        <button class="logout-btn">
-
-            <i class="fa-solid fa-right-from-bracket"></i>
-
-            Logout
-
-        </button>
-
-    </aside>
+    <aside class="sidebar workspace">
+    <div class="logo"><h2>🚀 AI TITANS</h2></div>
+    <nav class="workspace-links" aria-label="Workspace">
+        <a href="dashboard.html"><i class="fa-solid fa-house" aria-hidden="true"></i>Dashboard</a>
+        <a href="ai-content.html"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>AI Content</a>
+        <a href="scheduler.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>Scheduler</a>
+        <a href="analytics.html"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Analytics</a>
+        <a href="inbox.html" aria-current="page"><i class="fa-solid fa-comments" aria-hidden="true"></i>Inbox</a>
+        <a href="settings.html"><i class="fa-solid fa-gear" aria-hidden="true"></i>Settings</a>
+        <button type="button" id="logoutBtn" class="logout-btn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Logout</button>
+    </nav>
+</aside>
 
     <!-- =========================
             MAIN CONTENT
