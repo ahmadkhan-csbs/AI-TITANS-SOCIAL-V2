@@ -15,6 +15,17 @@ Write a caption, choose a platform and plan a time to post. See the next seven d
 
 You publish posts manually. The inbox is a practice area with scripted replies and local file-name previews. Reloading resets the conversation. Analytics updates the draft count, upcoming platform mix and past plan totals as local records change. A separate demo report uses sample data and supports filtered CSV and print/PDF reports. There is no billing or social network connection.
 
+## Plan, review and measure a campaign
+
+- **Scheduler → Plan a week** generates seven editable suggestions. Deselect any days you want to skip. Drag a card onto a new day to keep its time, or activate the card to choose a date and time with a keyboard or touchscreen.
+- **AI Content** can suggest hashtags for a topic. Select individual tags to add them to the caption. Like the weekly planner, this uses Groq for verified accounts and labels local suggestions when in guest mode or generation fails.
+- **AI Content → Team review** shares a fixed caption with up to five verified email addresses. Send the code privately yourself. Reviewers enter it under **Open / Refresh** and can leave a note, approve or request changes. Refresh to read new notes. The owner can delete the review early. Access ends after seven days. A later edit in the editor requires a new review.
+- **Media editor** crops and adjusts images and video, adds text, and exports PNG or up to 60 seconds of WebM. For video use desktop Chrome and keep the tab visible during recording. Download the result separately. Files stay on your device.
+- **Analytics** compares manually logged performance for your account and competitors on one platform. The recommendation compares hours with at least two of your posts each. It needs at least two eligible hours and a unique highest ratio of total interactions to impressions. Use comparable observation periods. These results stay on this browser. Export a CSV or select Save as PDF in the print dialog.
+- Use the header controls to change theme or switch the main interface between English and Hindi. Save edits before switching languages as this reloads the page. The workspace guide is in English.
+
+For preview integration testing, run `node scripts/check-review.mjs` in a Vercel preview build with private Blob storage. It checks invite access, feedback and deletion with a disposable review.
+
 ## Manual cloud sync
 
 Verified accounts can use **Settings → Cloud sync**. Check the cloud copy, upload on the first device, then check and restore on the second. Each operation replaces the chosen destination. Record limit is 750 KB. Deleting a cloud copy removes the content and leaves a fresh revision marker. Guests never call the cloud endpoint. Unfinished forms and preferences stay local.

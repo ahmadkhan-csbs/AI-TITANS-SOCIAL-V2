@@ -1,3 +1,4 @@
+import {tr} from "./locale.js";
 // Demo pages never load a Firebase session or request paid generation.
 export const demo = new URLSearchParams(location.search).get("demo") === "1";
 export function route(page) {
@@ -57,7 +58,7 @@ export function profile() {
 
 export function status(text, error = false) {
     const notice = document.getElementById("status");
-    notice.textContent = text;
+    notice.textContent = tr(text);
     notice.classList.toggle("error", error);
     if (text && notice.closest(".stack")) notice.scrollIntoView({block: "nearest"});
 }

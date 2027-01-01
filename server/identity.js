@@ -5,7 +5,7 @@ const keys = createRemoteJWKSet(new URL(
     "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
 ));
 
-export async function identity(header) {
+export async function verifiedAccount(header) {
     const token = /^Bearer ([^\s]+)$/i.exec(header || "")?.[1];
     if (!token) return null;
     const {payload} = await jwtVerify(token, keys, {
@@ -17,5 +17,9 @@ export async function identity(header) {
     if (payload.email_verified !== true || typeof payload.sub !== "string" ||
         !payload.sub || payload.sub.length > 128 || payload.iat > Date.now()/1000 ||
         payload.auth_time > Date.now()/1000) return null;
-    return payload.sub;
+    return {uid:payload.sub, email:payload.email};
+}
+
+export async function identity(header) {
+    return (await verifiedAccount(header))?.uid ?? null;
 }

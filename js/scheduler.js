@@ -1,3 +1,4 @@
+import {tr,t} from "./locale.js";
 import { download, write, read, status, key } from "./session.js";
 import { schedule, watchSchedule, platforms, drafts, captionHint, element, postCard } from "./planner.js";
 import { calendar } from "./calendar.js";
@@ -29,7 +30,7 @@ function remember() {
     updateHint();
     const hasWork = !!editing || !!content.value;
     $("cancel").hidden = !hasWork;
-    $("cancel").textContent = editing ? "Cancel edit" : "Discard draft";
+    $("cancel").textContent = tr(editing ? "Cancel edit" : "Discard draft");
     try {
         if (hasWork) {
             sessionStorage.setItem(recoveryKey, JSON.stringify({
@@ -37,7 +38,7 @@ function remember() {
             }));
         } else sessionStorage.removeItem(recoveryKey);
         recoveryFailed = false;
-        $("recovery").textContent = hasWork ? "Unsaved plan kept in this tab." : "";
+        $("recovery").textContent = hasWork ? tr("Unsaved plan kept in this tab.") : "";
     } catch {
         recoveryFailed = hasWork;
         $("recovery").textContent = "Tab storage unavailable. Copy your text before leaving.";
@@ -95,8 +96,8 @@ function reset(clear = true) {
     const next = new Date();
     next.setHours(next.getHours() + 1, 0, 0, 0);
     fill(next);
-    $("submit").textContent = "Add to schedule";
-    $("formTitle").textContent = "Plan a post";
+    $("submit").textContent = tr("Add to schedule");
+    $("formTitle").textContent = tr("Plan a post");
     $("cancel").hidden = true;
     $("useDraft").hidden = false;
     updateHint();
@@ -129,8 +130,8 @@ function edit(post, interactive = true) {
     platform.value = post.platform;
     content.value = post.content;
     fill(new Date(post.scheduledAt));
-    $("submit").textContent = "Save changes";
-    $("formTitle").textContent = "Edit post";
+    $("submit").textContent = tr("Save changes");
+    $("formTitle").textContent = tr("Edit post");
     $("cancel").hidden = false;
     $("useDraft").hidden = true;
     if (interactive) {
@@ -162,6 +163,7 @@ function remove(post) {
 }
 
 function render(posts, now) {
+    window.dispatchEvent(new CustomEvent("calendar-refresh",{detail:{posts, now}}));
     list.replaceChildren();
     $("exportCalendar").disabled = true;
     date.min = localDate(new Date());
@@ -179,14 +181,15 @@ function render(posts, now) {
     if (past) visible.reverse();
     $("exportCalendar").disabled = !visible.length;
     $("exportCalendar").onclick = () => download("post-plan.ics", calendar(visible), "text/calendar;charset=utf-8");
-    $("postCount").textContent = visible.length + (visible.length === 1 ? " post" : " posts");
+    $("postCount").textContent = visible.length + t(visible.length === 1 ? " post" : " posts"," पोस्ट");
     if (!visible.length) list.textContent = keyword ? "No matching captions." : past ? "No past plans." : target ? "No upcoming posts on this day." : "No upcoming posts yet.";
+    if (!visible.length) list.textContent = tr(list.textContent);
     for (const post of visible) {
         const card = postCard(post);
         const actions = element("div", "", "actions");
-        const change = element("button", past ? "Reschedule" : "Edit");
+        const change = element("button", tr(past ? "Reschedule" : "Edit"));
         change.onclick = () => edit(post);
-        const discard = element("button", "Remove", "danger");
+        const discard = element("button", tr("Remove"), "danger");
         discard.onclick = () => remove(post);
         actions.append(change, discard);
         card.append(actions);
@@ -198,6 +201,8 @@ reset(false);
 restoreForm();
 $("timezone").textContent = "Time zone · " + Intl.DateTimeFormat().resolvedOptions().timeZone;
 const refresh = watchSchedule(render);
+const {mountWeek} = await import("./week.js");
+mountWeek(refresh, () => editing?.id);
 $("search").oninput = refresh;
 period.onchange = () => {
     const url = new URL(location.href);
