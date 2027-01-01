@@ -1,3 +1,6 @@
+import "./media.js";
+import {hashtags} from "./ideas.js";
+import {t,hi,tr} from "./locale.js";
 import { profile, user, demo, read, write, route, download, status } from "./session.js";
 import { platforms, drafts, captionHint } from "./planner.js";
 
@@ -29,7 +32,7 @@ function preview(expanded = false) {
     $("previewText").textContent = !expanded && chars.length > cutoff ?
         chars.slice(0, cutoff).join("") + "…" : output.value || "Your caption will appear here.";
     $("expandText").hidden = chars.length <= cutoff;
-    $("expandText").textContent = expanded ? "Show less" : "Show more";
+    $("expandText").textContent = tr(expanded ? "Show less" : "Show more");
     $("expandText").onclick = () => preview(!expanded);
 }
 let dirty = false;
@@ -161,6 +164,9 @@ function save() {
 
 function template(draft) {
     const topic = draft.topic.trim();
+    if (hi) return "आज बात करते हैं " + topic + " की।" + (draft.emoji ? " ✨" : "") +
+        (draft.length === "Short" ? "" : "\n\nएक छोटा प्रयोग करें और देखें कि क्या बदलता है।") +
+        "\n\nआपका अनुभव कैसा रहा?" + (draft.hashtags ? " #" + topic.replace(/[^\p{L}\p{M}\p{N}]/gu,"") : "");
     const intro = {
         Friendly: "Let’s talk about " + topic + ".",
         Professional: "A quick update on " + topic + ".",
@@ -183,9 +189,9 @@ function template(draft) {
     return parts.join("\n\n");
 }
 
-const label = demo ? "Create sample caption" : "Generate content";
+const label = tr(demo ? "Create sample caption" : "Generate content");
 generate.textContent = label;
-if (demo) $("generationNote").textContent = "Guest mode uses a local template. Sign in for AI generation.";
+if (demo) $("generationNote").textContent = tr("Guest mode uses a local template. Sign in for AI generation.");
 function stop() {
     pending?.abort();
     pending = null;
@@ -198,7 +204,7 @@ for (const id of [...controls, "output", "draftName"]) {
         stop();
         dirty = true;
         count();
-        $("editState").textContent = "Unsaved changes";
+        $("editState").textContent = tr("Unsaved changes");
         status("");
     };
 }
@@ -211,13 +217,13 @@ $("create").onsubmit = async e => {
     const controller = new AbortController();
     pending = controller;
     generate.disabled = true;
-    generate.textContent = "Generating…";
+    generate.textContent = tr("Generating…");
     const timer = setTimeout(() => controller.abort(), 25000);
     try {
         if (!demo) {
             const token = await user.getIdToken();
             const prompt = `Write a ${draft.length}, ${draft.tone} ${draft.platform} post about ${draft.topic}.
-Use emoji: ${draft.emoji}. Include hashtags: ${draft.hashtags}. Return only the post.`;
+Use emoji: ${draft.emoji}. Include hashtags: ${draft.hashtags}. Write in ${hi ? "Hindi" : "English"}. Return only the post.`;
             const response = await fetch("/api/generate", {
                 method: "POST", signal: controller.signal,
                 headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
@@ -277,3 +283,33 @@ window.addEventListener("beforeunload", e => {
 });
 restore();
 count();
+
+$("tagIdeas").onclick = async () => {
+    const topic = $("topic").value.trim();
+    if (!topic) return $("topic").reportValidity();
+    const platform = $("platform").value;
+    $("tagIdeas").disabled = true;
+    $("tagList").replaceChildren();
+    $("tagSource").textContent = t("Finding tags…","हैशटैग खोज रहे हैं…");
+    const {ai,tags} = await hashtags(topic,platform);
+    $("tagIdeas").disabled = false;
+    if (topic !== $("topic").value.trim() || platform !== $("platform").value) {
+        $("tagSource").textContent = "";
+        return;
+    }
+    $("tagSource").textContent = (ai ? "AI" : t("Local suggestions","स्थानीय सुझाव")) + t(" · Tap to add"," · जोड़ने के लिए चुनें");
+    for (const tag of tags) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.textContent = tag;
+        chip.onclick = () => {
+            if (!output.value.toLowerCase().split(/\s+/).includes(tag.toLowerCase())) {
+                output.value = (output.value.trimEnd()+" "+tag).trimStart();
+                output.dispatchEvent(new Event("input"));
+            }
+            chip.disabled = true;
+        };
+        $("tagList").append(chip);
+    }
+};
+if (!demo) await import("./reviews.js");

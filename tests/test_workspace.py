@@ -442,6 +442,168 @@ class Workspace(unittest.TestCase):
         self.assertIsNone(remote["record"])
         self.assertEqual(self.p.evaluate("document.documentElement.scrollWidth"),390)
 
+    def test_week_and_drag(self):
+        self.open("scheduler")
+        self.loc("#openIdeas").click()
+        self.loc("#themeTopic").fill("Learning together")
+        self.loc("#buildWeek").click()
+        expect(self.loc("#proposals textarea")).to_have_count(7)
+        self.loc("#weekNetwork").select_option("X")
+        self.loc("#addIdeas").click()
+        expect(self.loc("#ideasStatus")).to_contain_text("Settings changed")
+        self.loc("#weekNetwork").select_option("LinkedIn")
+        self.loc("#proposals textarea").first.fill("Moved caption")
+        self.loc("#proposals input").nth(1).uncheck()
+        self.loc("#addIdeas").click()
+        expect(self.loc("#postCount")).to_have_text("6 posts")
+        slots = self.loc(".slot")
+        slots.first.locator("button").drag_to(slots.nth(1))
+        expect(slots.nth(1)).to_contain_text("Moved caption")
+        slots.nth(1).locator("button").click()
+        self.loc("#moveDay").fill("2099-08-07")
+        self.loc("#moveTime").fill("15:45")
+        self.loc("#moveForm button").first.click()
+        expect(self.loc('[data-day="2099-08-07"]')).to_contain_text("15:45")
+        self.assertEqual(self.calls, [])
+
+    def test_team_review_snapshot(self):
+        actions = []
+        room = dict(code="test-code", owner=True, invites=["guest@example.invalid"],
+                    expires=2000000000000, comments=[])
+        def respond(route):
+            data = route.request.post_data_json
+            self.assertEqual(route.request.headers["authorization"], "Bearer mock")
+            actions.append(data["action"])
+            if actions[-1] == "create":
+                room["caption"] = data["caption"]
+                self.assertEqual(data["invites"], room["invites"])
+            else:
+                self.assertEqual(data["code"], room["code"])
+            if actions[-1] == "comment":
+                room["comments"].append(dict(by=0, text=data["note"], decision=data["decision"], at=1900000000000))
+            route.fulfill(json={"closed":True} if actions[-1] == "close" else room)
+        self.p.route("**/api/reviews", respond)
+        self.open("ai-content",False)
+        self.loc("#output").fill("Caption v1")
+        self.loc("#teamPanel summary").click()
+        self.loc("#invitees").fill("guest@example.invalid")
+        self.loc("#shareCaption").click()
+        expect(self.loc("#reviewCode")).to_have_value("test-code")
+        self.loc("#output").fill("Caption v2")
+        self.loc("#openReview").click()
+        expect(self.loc("#snapshot")).to_have_text("Caption v1")
+        self.loc("#feedback").fill("First draft")
+        self.loc("#comment").click()
+        expect(self.loc("#notes")).to_contain_text("First draft")
+        self.loc("#endReview").click()
+        expect(self.loc("#thread")).to_be_hidden()
+        self.assertEqual(actions, ["create", "read", "comment", "close"])
+
+    def test_generator_and_tags(self):
+        def generate(route):
+            import json
+            prompt = route.request.post_data_json["prompt"]
+            value = "#Studio #Creator #Studio" if "hashtag" in prompt else json.dumps(["Day "+str(n) for n in range(7)])
+            route.fulfill(json={"result":value})
+        self.p.route("**/api/generate", generate)
+        self.open("ai-content",False)
+        self.loc("#topic").fill("Product updates")
+        self.loc("#tagIdeas").click()
+        expect(self.loc("#tagList button")).to_have_count(2)
+        self.loc("#tagList button").first.click()
+        expect(self.loc("#output")).to_have_value("#Studio")
+        self.loc("#saveBtn").click()
+        self.open("scheduler",False)
+        self.loc("#openIdeas").click()
+        self.loc("#themeTopic").fill("Release")
+        self.loc("#buildWeek").click()
+        expect(self.loc("#ideasStatus")).to_contain_text("AI captions")
+        expect(self.loc("#proposals textarea").last).to_have_value("Day 6")
+
+    def test_recorded_competitors_and_report(self):
+        self.open("analytics")
+        self.loc("#entry summary").click()
+        for i,hour in enumerate(["09","14","09","14","13"]):
+            if i == 4:
+                self.loc("#whose").select_option("other")
+                self.loc("#handle").fill("Another studio")
+            self.loc("#posted").fill(f"2025-01-0{i+1}T{hour}:00")
+            self.loc("#views").fill("100")
+            self.loc("#actions").fill("15" if hour=="14" else "5")
+            self.loc("#logResult button").click()
+        expect(self.loc("#bestTime")).to_contain_text("14:00")
+        expect(self.loc("#competitors tr")).to_have_count(2)
+        with self.p.expect_download() as result:
+            self.loc("#realCSV").click()
+        text = result.value.path().read_text()
+        self.assertIn("another studio", text)
+        self.assertNotIn("58000", text)
+        self.open("scheduler")
+        expect(self.loc("#weekTime")).to_have_value("14:00")
+
+    def test_language_and_theme_persist_without_changing_form_values(self):
+        self.p.set_viewport_size({"width":320,"height":790})
+        self.p.goto(BASE+"index.html")
+        self.loc("#toggleTheme").click()
+        self.loc("#toggleLanguage").click()
+        expect(self.loc("html")).to_have_attribute("lang","hi")
+        self.loc("#watchDemo").click()
+        expect(self.loc("h1")).to_have_text("डैशबोर्ड")
+        for name in ["scheduler","analytics","ai-content","inbox","settings","dashboard"]:
+            self.open(name)
+            expect(self.loc("html")).to_have_attribute("data-theme","light")
+            self.assertEqual(self.p.evaluate("document.documentElement.scrollWidth"),320,name)
+        self.open("ai-content")
+        expect(self.loc("#tone")).to_have_value("Professional")
+        self.loc("#topic").fill("परियोजना")
+        self.loc("#generateBtn").click()
+        self.assertIn("परियोजना",self.loc("#output").input_value())
+        self.loc("#saveBtn").click()
+        self.loc("#toggleLanguage").click()
+        expect(self.loc("html")).to_have_attribute("lang","en")
+        expect(self.loc("h1")).to_have_text("AI Content")
+
+    def test_local_media_exports(self):
+        import base64
+        self.open("ai-content")
+        self.loc("#mediaEditor summary").click()
+        png = self.p.evaluate("""() => {
+            const c=document.createElement("canvas");
+            c.getContext("2d").fillRect(0,0,200,100);
+            return c.toDataURL().split(",")[1];
+        }""")
+        self.loc("#sourceMedia").set_input_files({"name":"example.png","mimeType":"image/png","buffer":base64.b64decode(png)})
+        self.loc("#ratio").select_option("0.8")
+        self.loc("#overlay").fill("Example")
+        with self.p.expect_download() as result:
+            self.loc("#exportMedia").click()
+        data = result.value.path().read_bytes()
+        self.assertEqual(int.from_bytes(data[16:20],"big"),864)
+        self.assertEqual(int.from_bytes(data[20:24],"big"),1080)
+        video = self.p.evaluate("""async () => {
+            const c=document.createElement("canvas"), ctx=c.getContext("2d");
+            const stream=c.captureStream(12), rec=new MediaRecorder(stream,{mimeType:"video/webm"});
+            const chunks=[];
+            rec.ondataavailable=e=>chunks.push(e.data);
+            const done=new Promise(resolve=>rec.onstop=resolve);
+            rec.start();
+            for(let i=0;i<15;i++){
+                ctx.fillStyle=i%2?"red":"blue";
+                ctx.fillRect(0,0,300,150);
+                await new Promise(resolve=>setTimeout(resolve,90));
+            }
+            rec.stop();
+            await done;
+            return btoa(String.fromCharCode(...new Uint8Array(await new Blob(chunks).arrayBuffer())));
+        }""")
+        self.loc("#sourceMedia").set_input_files({"name":"sample.webm","mimeType":"video/webm","buffer":base64.b64decode(video)})
+        self.loc("#clipFrom").fill("0.1")
+        self.loc("#clipTo").fill("0.8")
+        with self.p.expect_download(timeout=10000) as movie:
+            self.loc("#exportMedia").click()
+        self.assertGreater(movie.value.path().stat().st_size,100)
+        self.assertEqual(self.calls, [])
+
     def test_navigation_at_three_widths(self):
         for width in (320,768,1280):
             self.p.set_viewport_size({"width":width,"height":800})

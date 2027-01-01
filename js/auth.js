@@ -1,8 +1,9 @@
+import {tr} from "./locale.js";
 const $ = id => document.getElementById(id);
 const form = document.querySelector("form");
 const login = form.id === "loginForm";
 const notice = $("errorMessage");
-const buttons = document.querySelectorAll("button");
+const buttons = document.querySelectorAll("button:not(.displayTools button)");
 const setBusy = busy => buttons.forEach(button => button.disabled = busy);
 setBusy(true);
 let firebase;
@@ -18,7 +19,7 @@ async function run(action) {
     if (!firebase || busy) return;
     busy = true;
     setBusy(true);
-    notice.textContent = "Please wait…";
+    notice.textContent = tr("Please wait…");
     try {
         await action(firebase);
     } catch (error) {
@@ -46,7 +47,7 @@ async function completeLogin({auth, sdk}, user) {
     }
     try {
         await sdk.sendEmailVerification(user);
-        notice.textContent = "Check your inbox for a verification link, then sign in again.";
+        notice.textContent = tr("Check your inbox for a verification link, then sign in again.");
     } catch {
         notice.textContent = "Verify your email before signing in. Another link could not be sent yet.";
     } finally {
@@ -70,14 +71,14 @@ form.onsubmit = event => {
             return;
         }
         if (password !== $("confirmPassword").value) {
-            notice.textContent = "Passwords do not match.";
+            notice.textContent = tr("Passwords do not match.");
             return;
         }
         const {user} = await sdk.createUserWithEmailAndPassword(auth, email, password);
         try {
             await sdk.updateProfile(user, {displayName: name});
             await sdk.sendEmailVerification(user);
-            notice.textContent = "Account created. Verify the link in your inbox, then log in.";
+            notice.textContent = tr("Account created. Verify the link in your inbox, then log in.");
             form.reset();
             $("togglePassword").dispatchEvent(new Event("change"));
         } catch {

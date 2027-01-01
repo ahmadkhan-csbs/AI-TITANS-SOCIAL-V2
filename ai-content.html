@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>AI Content · AI Titans Social</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <script src="js/appearance.js"></script>
+    <script type="module" src="js/locale.js"></script>
     <link rel="stylesheet" href="css/studio.css">
 </head>
 <body data-page="ai-content">
@@ -18,6 +20,7 @@
             <p class="sub">Create a first draft, edit the wording and send it to your planner.</p>
 
             <div class="columns">
+                <div class="stack">
                 <form class="panel stack" id="create">
                     <h2>Post details</h2>
                     <label>Platform<select id="platform"><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>X</option><option>Threads</option></select></label>
@@ -31,8 +34,58 @@
                         <label><input type="checkbox" id="hashtags" checked> Hashtags</label>
                     </div>
                     <button class="primary" id="generateBtn">Generate content</button>
+                    <button type="button" id="tagIdeas">Suggest hashtags</button>
+                    <small role="status" id="tagSource"></small>
+                    <div class="actions" id="tagList"></div>
                     <small id="generationNote">The topic and options go to Groq for generation. Leave out sensitive information.</small>
                 </form>
+                    <details class="panel" id="teamPanel">
+                        <summary>Team review</summary>
+                        <p id="teamSignIn" class="inset"><a href="login.html">Sign in to collaborate →</a></p>
+                        <div id="reviewTools" class="stack inset" hidden>
+                            <p>Share a caption snapshot for seven days. Only the invited verified accounts can open it. Send the code yourself.</p>
+                            <label>Reviewer emails (up to 5)<input type="email" multiple id="invitees" placeholder="name@example.com"></label>
+                            <button id="shareCaption">Create review from editor</button>
+                            <label>Review code<input id="reviewCode" maxlength="36" autocomplete="off"></label>
+                            <div class="actions"><button id="openReview">Open / Refresh</button><button id="copyReview">Copy code</button></div>
+                            <div class="stack" id="thread" hidden>
+                                <small id="expiry"></small>
+                                <p id="snapshot"></p>
+                                <div id="notes"></div>
+                                <label>Feedback<select id="decision"><option value="comment">Comment</option><option value="approve">Approve</option><option value="changes">Request changes</option></select></label>
+                                <textarea id="feedback" rows="3" maxlength="800" aria-label="Review note"></textarea>
+                                <div class="actions"><button class="primary" id="comment">Submit feedback</button><button class="danger" id="endReview">End review</button></div>
+                            </div>
+                            <small role="status" id="teamMessage"></small>
+                        </div>
+                    </details>
+                    <details class="panel" id="mediaEditor">
+                        <summary>Image &amp; video editor</summary>
+                        <div class="stack inset">
+                            <p>Edit locally. Download the result to keep it. Media stays out of cloud copies and shared reviews.</p>
+                            <label>Photo or video<input id="sourceMedia" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label>
+                            <fieldset id="edits" class="stack" hidden>
+                                <canvas id="mediaCanvas" width="1080" height="1080" aria-label="Edited media preview"></canvas>
+                                <video id="clip" playsinline controls hidden></video>
+                                <div id="trim" class="pair" hidden>
+                                    <label>Start (seconds)<input id="clipFrom" type="number" min="0" step="0.1"></label>
+                                    <label>End (seconds)<input id="clipTo" type="number" min="0" step="0.1"></label>
+                                </div>
+                                <label>Crop<select id="ratio"><option value="1">Square · 1:1</option><option value="0.8">Portrait · 4:5</option><option value="1.77777778">Landscape · 16:9</option><option value="0.5625">Story · 9:16</option></select></label>
+                                <label>Zoom<input type="range" id="zoom" min="100" max="250" value="100"></label>
+                                <div class="pair">
+                                    <label>Horizontal<input type="range" id="panX" value="50"></label>
+                                    <label>Vertical<input type="range" id="panY" value="50"></label>
+                                    <label>Brightness<input type="range" id="brightness" min="30" max="170" value="100"></label>
+                                    <label>Contrast<input type="range" id="contrast" min="30" max="170" value="100"></label>
+                                </div>
+                                <label>Overlay text<input id="overlay" maxlength="60"></label>
+                                <div class="actions"><button id="exportMedia" class="primary">Export media</button><button id="clearMedia">Remove file</button></div>
+                            </fieldset>
+                            <small role="status" id="mediaMessage"></small>
+                        </div>
+                    </details>
+                </div>
                 <section class="panel stack">
                     <div class="line"><h2>Post editor</h2><small id="editState"></small></div>
                     <div class="line">

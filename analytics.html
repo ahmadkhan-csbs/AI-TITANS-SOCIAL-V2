@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Analytics · AI Titans Social</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <script src="js/appearance.js"></script>
+    <script type="module" src="js/locale.js"></script>
     <link rel="stylesheet" href="css/studio.css">
 </head>
 <body data-page="analytics">
@@ -25,6 +27,42 @@
                 <h2>Upcoming by platform</h2>
                 <div id="mix"></div>
                 <small>Past plans show elapsed times. They do not confirm publication.</small>
+            </section>
+            <section class="panel stack creator" id="comparison">
+                <div class="line">
+                    <h2>Competitor analysis</h2>
+                    <select id="analysisNetwork" aria-label="Analysis platform"><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>X</option><option>Threads</option></select>
+                </div>
+                <p>Enter results from published posts in your local time. Use the same reporting window for every account. These records stay on this device.</p>
+                <div class="insight">
+                    <span class="eyebrow">Best posting time</span>
+                    <h3 id="bestTime"></h3>
+                    <small id="sampleSize"></small>
+                </div>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Account comparison">
+                    <table><thead><tr><th>Account</th><th>Posts</th><th>Impressions</th><th>Interactions</th><th>Engagement</th></tr></thead>
+                    <tbody id="competitors"></tbody></table>
+                </div>
+                <small>Engagement = total interactions ÷ total impressions. Compared across all recorded posts on this platform.</small>
+                <details class="noPrint" id="entry">
+                    <summary>+ Add post results</summary>
+                    <form class="stack inset" id="logResult">
+                        <div class="pair">
+                            <label>Account<select id="whose"><option value="me">My account</option><option value="other">Competitor</option></select></label>
+                            <label id="named" hidden>Account name<input id="handle" maxlength="60"></label>
+                            <label>Posted at<input type="datetime-local" required id="posted"></label>
+                            <label>Impressions<input type="number" min="1" max="10000000000" required id="views"></label>
+                            <label>Interactions<input type="number" min="0" max="10000000000" required id="actions"></label>
+                        </div>
+                        <button class="primary">Save result</button>
+                    </form>
+                </details>
+                <details class="noPrint"><summary>Manage results</summary><div id="rawResults"></div></details>
+                <div id="insightStatus" role="status"></div>
+                <div class="actions">
+                    <button class="primary" id="realCSV">Download report (.csv)</button>
+                    <button id="realPDF">Print / Save report</button>
+                </div>
             </section>
             <details id="sampleReport">
             <summary>Explore a sample performance report</summary>

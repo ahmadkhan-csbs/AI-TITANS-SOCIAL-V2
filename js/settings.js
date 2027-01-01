@@ -1,3 +1,4 @@
+import {tr} from "./locale.js";
 import { demo, user, auth, sdk, read, write, profile, status } from "./session.js";
 import { platforms } from "./planner.js";
 
@@ -35,7 +36,7 @@ $("profile").onsubmit = async event => {
 const reset = $("reset");
 if (demo || !user.providerData.some(provider => provider.providerId === "password")) {
     reset.hidden = true;
-    $("securityText").textContent = demo ? "This guest workspace has no password." : "Manage sign-in through your account provider.";
+    $("securityText").textContent = demo ? tr("This guest workspace has no password.") : "Manage sign-in through your account provider.";
 }
 reset.onclick = async () => {
     reset.disabled = true;
