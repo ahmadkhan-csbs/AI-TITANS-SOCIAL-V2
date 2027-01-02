@@ -18,27 +18,40 @@ export function mountWeek(refresh,editing) {
     let start = dayKey(new Date());
     let selected, dragging;
     const note = text => $("boardStatus").textContent = text;
+    const cards = new Map();
+    function closeMove(id) {
+        selected = null;
+        $("moveForm").hidden = true;
+        (cards.get(id) || $("currentWeek")).focus();
+    }
     function move(post,day,time) {
-        const value = localSlot(day,time);
+        // An unchanged wall time can be the second occurrence of a repeated hour.
+        const original = new Date(post.scheduledAt);
+        const unchanged = day === dayKey(original) && time === clock(original);
+        const value = unchanged ? original : localSlot(day,time);
         if (!value || value <= new Date()) return note(t("Choose a valid future time.","आने वाले समय को चुनें।"));
         if (editing() === post.id) return note(t("Finish editing this post first.","पहले इस पोस्ट का संपादन पूरा करें।"));
         try {
             const posts = schedule();
             const current = posts.find(p=>p.id === post.id);
             if (!current || !same(current,post)) return note(t("Post changed. Select it again.","पोस्ट बदल गई है। इसे फिर से चुनें।"));
+            if (unchanged) {
+                closeMove(post.id);
+                return note(t("Schedule unchanged.","समय नहीं बदला।"));
+            }
             const updated = {...current,scheduledAt:value.toISOString()};
             if (posts.some(p=>p.id !== post.id && same(p,updated))) return note(t("Already planned at that time.","यह पोस्ट उस समय के लिए पहले से तय है।"));
             write("schedule",posts.map(p=>p.id===post.id ? updated : p));
             if (day < start || day > offset(start,6)) start = day;
-            selected = null;
-            $("moveForm").hidden = true;
             refresh();
+            closeMove(post.id);
             note(t("Moved to ","नया समय ") + value.toLocaleString(locale));
         } catch { note(t("Unable to move the post.","पोस्ट नहीं बदल सकी।")); }
     }
 
     function render(posts,now) {
         const board = $("board");
+        cards.clear();
         board.replaceChildren();
         if (!posts) return;
         $("range").textContent = dateLabel(new Date(start+"T12:00")) + " – " + dateLabel(new Date(offset(start,6)+"T12:00"));
@@ -70,6 +83,7 @@ export function mountWeek(refresh,editing) {
                     note(post.platform + " · " + post.content.slice(0,85));
                     $("moveDay").focus();
                 };
+                cards.set(post.id,card);
                 slot.append(card);
             }
             slot.ondragover = e => {
@@ -93,7 +107,7 @@ export function mountWeek(refresh,editing) {
         e.preventDefault();
         if (selected) move(selected,$("moveDay").value,$("moveTime").value);
     };
-    $("cancelMove").onclick = () => { selected = null; $("moveForm").hidden = true; note(""); };
+    $("cancelMove").onclick = () => { closeMove(selected?.id); note(""); };
     for (const [id,n] of [["prevWeek",-7],["nextWeek",7],["currentWeek",0]]) {
         $(id).onclick = () => { start = n ? offset(start,n) : dayKey(new Date()); refresh(); };
     }

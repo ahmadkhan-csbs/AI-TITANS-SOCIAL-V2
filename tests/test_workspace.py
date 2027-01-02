@@ -442,6 +442,37 @@ class Workspace(unittest.TestCase):
         self.assertIsNone(remote["record"])
         self.assertEqual(self.p.evaluate("document.documentElement.scrollWidth"),390)
 
+    def test_week_move_preserves_the_second_occurrence_of_a_repeated_hour(self):
+        self.p.clock.set_fixed_time("2099-10-31T16:00:00Z")
+        self.open("scheduler")
+        instant = "2099-11-01T06:30:00.000Z"  # Second 01:30 in New York
+        self.p.evaluate("""when => localStorage.setItem('titans:guest:schedule',
+            JSON.stringify([{id:'a', platform:'X', content:'Later post', scheduledAt:when}]))""", instant)
+        self.p.reload()
+        card = self.loc(".movable")
+        card.press("Enter")
+        expect(self.loc("#moveTime")).to_have_value("01:30")
+        self.loc("#moveForm button").first.click()
+        expect(self.loc("#moveForm")).to_be_hidden()
+        self.assertEqual(self.loc(".post time").get_attribute("datetime"), instant)
+        expect(card).to_be_focused()
+        card.press("Enter")
+        self.loc("#moveTime").fill("02:30")
+        self.loc("#moveForm button").first.click()
+        expect(self.loc(".post time")).to_have_attribute("datetime", "2099-11-01T07:30:00.000Z")
+        expect(card).to_be_focused()
+
+    def test_week_cancel_returns_focus_after_the_board_refreshes(self):
+        self.open("scheduler")
+        self.loc("#postContent").fill("Focus me")
+        self.loc("#submit").click()
+        card = self.loc(".movable")
+        card.press("Enter")
+        expect(self.loc("#moveDay")).to_be_focused()
+        self.loc("#currentWeek").click()
+        self.loc("#cancelMove").press("Enter")
+        self.assertTrue(card.evaluate("el => el === document.activeElement"))
+
     def test_week_and_drag(self):
         self.open("scheduler")
         self.loc("#openIdeas").click()
